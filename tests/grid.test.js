@@ -10,8 +10,12 @@ import { blockFrame } from '../src/render/grid.js';
 import { BLOCK_KINDS } from '../src/core/blocks.js';
 import { FONTS, normalizeOptions, PAGE_SHAPES } from '../src/core/settings.js';
 import {
-  defaultGrid, findGrid, withEditableDayPlan, rebaseLayout, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate
+  defaultGrid, findGrid, withEditableDayPlan, rebaseLayout, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate,
+  mirroredBlock, mirroredGrid
 } from '../src/core/gridModel.js';
+import { resolveFrame, tabLayout } from '../src/render/layout.js';
+import { pageElements } from '../src/render/renderPage.js';
+import { pageSize } from '../src/render/buildPlanner.js';
 
 const root = new URL('../', import.meta.url);
 const classic = JSON.parse(readFileSync(new URL('templates/classic.json', root), 'utf8'));
@@ -71,6 +75,53 @@ test('editing rules: dropping a block shrinks it to fit the space at that spot',
   assert.deepEqual(fitAt(g, 'tracker', 3, 22), { col: 3, row: 21, colSpan: 2, rowSpan: 3 },
     'moved up to stay inside the grid, and narrowed to the 2 columns free beside the schedule');
   assert.equal(fitAt(g, 'checklist', 6, 0), null, 'no room inside the schedule');
+});
+
+test('editing left-handed: the mirrored view matches the page, and edits map back', () => {
+  const g = defaultGrid();
+  const frame = { x: 36, y: 132, w: 468, h: 552 };
+  for (const b of g.blocks) {
+    assert.deepEqual(blockFrame(frame, g, mirroredBlock(g, b)), blockFrame(frame, g, b, true), 'drawn where the left-handed page puts it');
+    assert.deepEqual(mirroredBlock(g, mirroredBlock(g, b)), b, 'mirroring twice gives the original');
+  }
+  const screen = mirroredGrid(g);
+  const [tasks, , sched] = screen.blocks;
+  assert.equal(sched.col, 0, 'the schedule is on the left in the mirrored view');
+  assert.equal(tasks.col, 7);
+
+  // Widening the schedule by dragging its handle (on screen: to the right) would cover the tasks.
+  assert.ok(!canPlace(screen, resizedTo(screen, sched, 8, 24)));
+  // Shrinking it on screen keeps its left (outer) edge; stored, that's the page's right edge.
+  const stored = mirroredBlock(g, resizedTo(screen, sched, 5, 24));
+  assert.deepEqual(stored, { ...g.blocks[2], col: 7, colSpan: 5 });
+  assert.ok(canPlace(g, stored), 'still a valid right-handed layout');
+
+  // A new block dropped at the top-left of the mirrored page is stored at the top-right.
+  const roomy = { ...g, blocks: [g.blocks[0]] };                  // only tasks, columns 1–5
+  const place = fitAt(mirroredGrid(roomy), 'lined', 0, 0);
+  assert.deepEqual(place, { col: 0, row: 0, colSpan: 6, rowSpan: 8 });
+  assert.deepEqual(mirroredBlock(roomy, place), { col: 6, row: 0, colSpan: 6, rowSpan: 8 });
+});
+
+test('editor geometry: the grid moves with the month tabs exactly as the PDF draws it', async () => {
+  const t = withEditableDayPlan(classic);
+  const tasksY = page => +page.find(s => s.startsWith('text "TASKS"')).match(/@[-\d.]+,([-\d.]+)/)[1];
+  const gridFrame = options => {                    // as src/editor/main.js computes it
+    const { width, height } = pageSize(t, options.pageShape);
+    const env = { pageWidth: width, pageHeight: height, template: t, options };
+    const chrome = tabLayout(env, pageElements(t, 'dayPlan').find(el => el.type === 'monthTabs'));
+    return resolveFrame(findGrid(t), { ...env, chrome }, {});
+  };
+  const topOptions = normalizeOptions({ notesPages: 1, cover: false });
+  const top = gridFrame(topOptions);
+  const topY = tasksY((await record(t, topOptions)).pages[1]);
+  for (const tabPosition of ['bottom', 'left', 'right']) for (const pageShape of Object.keys(PAGE_SHAPES)) {
+    const options = normalizeOptions({ notesPages: 1, cover: false, tabPosition, pageShape });
+    const f = gridFrame(options);
+    const y = tasksY((await record(t, options)).pages[1]);
+    assert.ok(Math.abs((y - topY) - (f.y - top.y)) < 1e-6, `${tabPosition} ${pageShape}: title moves with the grid`);
+    assert.ok(f.y < top.y, 'the grid moves up into the space');
+  }
 });
 
 // ---------- validation ----------
