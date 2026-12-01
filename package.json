@@ -1,0 +1,14 @@
+{
+  "name": "template-generator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Data-driven, hyperlinked PDF planner generator: page layouts live in JSON templates.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\"",
+    "serve": "python3 -m http.server 5507 --bind localhost"
+  },
+  "devDependencies": {
+    "jspdf": "4.2.1"
+  }
+}
