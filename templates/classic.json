@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "name": "Classic",
+  "description": "The original Daily Planner layout: cover, month calendars, Daily Plan and Daily Notes pages.",
+  "page": { "width": 540, "designHeight": 720 },
+  "colors": {
+    "ink": "#212a52",
+    "muted": "#6b7488",
+    "faint": "#b0b7c3",
+    "rule": "#c5cdd9",
+    "highlight": "#c7d9ee",
+    "tab": "#e8edf4",
+    "coverBg": "#e9eef5",
+    "accent": "#9fbedd",
+    "paper": "#ffffff"
+  },
+  "parts": {
+    "dayHeader": [
+      { "type": "monthTabs", "frame": { "x": 36, "y": 14, "w": 468, "h": 20 },
+        "fill": "tab", "activeFill": "highlight", "textColor": "muted", "activeTextColor": "ink",
+        "radius": 3, "inset": 0.75, "labelSize": 7.5, "labelBaseline": 13, "charSpace": 0.7 },
+      { "type": "navButtons", "frame": { "x": 428, "y": 46, "w": 76, "h": 18 }, "mirror": true,
+        "prev": "prevWeek", "next": "nextWeek",
+        "buttonWidth": 36, "gap": 4, "radius": 3, "stroke": "ink", "lineWidth": 0.8, "arrowSize": 6 },
+      { "type": "text", "frame": { "x": 36, "y": 60 }, "mirror": true,
+        "text": "{weekday} {dd} | {month}", "size": 14.5, "charSpace": 1.8, "align": "left", "color": "ink" },
+      { "type": "weekStrip", "frame": { "x": 36, "y": 80, "w": 262 }, "mirror": true,
+        "cellWidth": 34, "cellHeight": 15, "gap": 4, "radius": 2.5, "lineWidth": 0.7, "linkHeight": 24,
+        "numberSize": 8, "numberBaseline": 10.5, "numberCharSpace": 1.2,
+        "daySize": 5.5, "dayBaseline": 22.5, "dayCharSpace": 0.8 }
+    ]
+  },
+  "pages": {
+    "cover": [
+      { "type": "rect", "frame": { "x": 0, "y": 0, "w": 540, "bottom": 0 }, "fill": "coverBg" },
+      { "type": "text", "frame": { "x": 270, "y": 240, "anchor": "center" },
+        "text": "{name}", "uppercase": true, "size": 30, "charSpace": 4, "align": "center", "color": "ink" },
+      { "type": "line", "frame": { "x": 244, "y": 258, "w": 52, "anchor": "center" },
+        "color": "accent", "lineWidth": 2.5 },
+      { "type": "text", "frame": { "x": 270, "y": 284, "anchor": "center" },
+        "text": "{year} DAILY PLANNER", "size": 11, "charSpace": 2.4, "align": "center", "color": "muted" },
+      { "type": "monthButtons", "id": "monthButtons", "frame": { "x": 65, "y": 392, "anchor": "center" },
+        "columns": 4, "buttonWidth": 92, "buttonHeight": 46, "gapX": 14, "gapY": 16, "radius": 5,
+        "fill": "paper", "stroke": "rule", "lineWidth": 0.8, "labelSize": 11, "labelOffset": 4, "charSpace": 2 },
+      { "type": "text", "frame": { "x": 270, "y": { "below": "monthButtons", "offset": 18 } },
+        "text": "TAP A MONTH TO BEGIN", "size": 7.5, "charSpace": 2, "align": "center", "color": "muted" }
+    ],
+    "month": [
+      { "type": "monthTabs", "frame": { "x": 36, "y": 14, "w": 468, "h": 20 },
+        "fill": "tab", "activeFill": "highlight", "textColor": "muted", "activeTextColor": "ink",
+        "radius": 3, "inset": 0.75, "labelSize": 7.5, "labelBaseline": 13, "charSpace": 0.7 },
+      { "type": "navButtons", "frame": { "x": 428, "y": 46, "w": 76, "h": 18 }, "mirror": true,
+        "prev": "prevMonth", "next": "nextMonth",
+        "buttonWidth": 36, "gap": 4, "radius": 3, "stroke": "ink", "lineWidth": 0.8, "arrowSize": 6 },
+      { "type": "text", "frame": { "x": 36, "y": 60 }, "mirror": true,
+        "text": "{month} {year}", "size": 14.5, "charSpace": 1.8, "align": "left", "color": "ink" },
+      { "type": "monthCalendar", "id": "calendar", "frame": { "x": 36, "y": 104, "w": 468 },
+        "gap": 4, "cellHeight": 58, "scaleWithPage": true, "headerBaseline": -8, "headerSize": 6.5,
+        "headerCharSpace": 1, "radius": 3, "lineWidth": 0.7, "weekendFill": "tab",
+        "numberSize": 9, "numberX": 6, "numberBaseline": 13, "numberCharSpace": 1 },
+      { "type": "heading", "id": "notesHeading", "frame": { "x": 36, "y": { "below": "calendar", "offset": 18 }, "w": 468 },
+        "label": "NOTES", "size": 9, "charSpace": 1.8, "color": "ink", "ruleOffset": 5, "ruleColor": "ink", "ruleWidth": 0.9 },
+      { "type": "ruledLines", "frame": { "x": 36, "y": { "below": "notesHeading" }, "w": 468, "bottom": 36 },
+        "spacing": 24, "color": "rule", "lineWidth": 0.6 }
+    ],
+    "dayPlan": [
+      { "include": "dayHeader" },
+      { "type": "pageToggle", "frame": { "x": 382, "y": 80, "w": 122, "h": 19 }, "mirror": true,
+        "label": "DAILY NOTES", "labelX": 12, "arrow": "right", "arrowX": 109, "target": "notes",
+        "radius": 3, "lineWidth": 0.9, "labelSize": 8, "labelBaseline": 13, "charSpace": 1.4, "arrowSize": 6 },
+      { "type": "heading", "frame": { "x": 36, "y": 138, "w": 200 }, "mirror": true,
+        "label": "TASKS", "size": 9, "charSpace": 1.8, "color": "ink", "ruleOffset": 5, "ruleColor": "ink", "ruleWidth": 0.9 },
+      { "type": "taskList", "frame": { "x": 36, "y": 152, "w": 200, "bottom": 160 }, "mirror": true,
+        "rowHeight": 22, "boxSize": 10, "lineInset": 15, "boxLineWidth": 0.7, "lineWidth": 0.6 },
+      { "type": "text", "frame": { "x": 36, "y": { "fromBottom": 138 }, "w": 200 }, "mirror": true,
+        "text": "REMINDERS", "size": 9, "charSpace": 1.8, "align": "left", "color": "ink" },
+      { "type": "rect", "frame": { "x": 36, "y": { "fromBottom": 132 }, "w": 200, "h": 96 }, "mirror": true,
+        "stroke": "rule", "lineWidth": 0.7 },
+      { "type": "heading", "frame": { "x": 252, "y": 138, "w": 252 }, "mirror": true,
+        "label": "SCHEDULE", "size": 9, "charSpace": 1.8, "color": "ink", "ruleOffset": 5, "ruleColor": "ink", "ruleWidth": 0.9 },
+      { "type": "schedule", "frame": { "x": 252, "y": 152, "w": 252, "bottom": 36 }, "mirror": true,
+        "labelSize": 7.5, "labelBaseline": 11, "charSpace": 1.2, "halfLineInset": 42, "guides": [36, 40],
+        "dash": [2, 2], "lineWidth": 0.6, "halfLineWidth": 0.5 }
+    ],
+    "dayNotes": [
+      { "include": "dayHeader" },
+      { "type": "pageToggle", "frame": { "x": 382, "y": 80, "w": 122, "h": 19 }, "mirror": true,
+        "label": "DAILY PLAN", "labelX": 26, "arrow": "left", "arrowX": 13, "target": "plan",
+        "radius": 3, "lineWidth": 0.9, "labelSize": 8, "labelBaseline": 13, "charSpace": 1.4, "arrowSize": 6 },
+      { "type": "notesTabs", "frame": { "x": 36, "y": 105, "w": 468 }, "mirror": true,
+        "align": "right", "tabWidth": 30, "tabHeight": 14, "gap": 4, "radius": 2.5, "lineWidth": 0.7,
+        "labelSize": 7.5, "labelBaseline": 10 },
+      { "type": "ruledLines", "frame": { "x": 36, "y": 138, "w": 468, "bottom": 36 },
+        "spacing": 24, "color": "rule", "lineWidth": 0.6 }
+    ]
+  }
+}

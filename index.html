@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planner Template Generator</title>
+<link rel="stylesheet" href="styles/app.css">
+<!-- jsPDF 4.2.1, vendored so the generator works offline. Exposes window.jspdf. -->
+<script src="vendor/jspdf.umd.min.js"></script>
+<script type="module" src="src/app/main.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <h1>Planner Template Generator</h1>
+  <div class="sub">Build a personalised, fully hyperlinked PDF planner from a layout template.</div>
+</header>
+
+<div class="layout">
+  <div class="settings">
+
+    <div class="card">
+      <h2>Document Name</h2>
+      <div class="accent"></div>
+      <p class="desc">The name of this planner. It will also be displayed on the cover. A distinct name will help you find it in your list of documents.</p>
+      <div class="field">
+        <label for="docName">Name</label>
+        <input type="text" id="docName">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Document Settings</h2>
+      <div class="accent"></div>
+      <p class="desc">General settings that apply for the document as a whole.</p>
+      <div class="field">
+        <label for="calYear">Calendar Year</label>
+        <select id="calYear"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="weekStart">Week Start</label>
+          <select id="weekStart">
+            <option value="1">Monday Start</option>
+            <option value="0">Sunday Start</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="handedness">Handedness</label>
+          <select id="handedness">
+            <option value="right">Right Handed User</option>
+            <option value="left">Left Handed User</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fontChoice">Planner Font</label>
+        <select id="fontChoice"></select>
+      </div>
+      <div class="field">
+        <label for="pageShape">Page Shape</label>
+        <select id="pageShape"></select>
+        <p class="field-hint" id="pageShapeHint"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daily Pages</h2>
+      <div class="accent"></div>
+      <p class="desc">Each day has a Daily Plan page (tasks, schedule and reminders) linked to lined Daily Notes pages.</p>
+      <div class="row3">
+        <div class="field">
+          <label for="schedStart">Schedule From</label>
+          <select id="schedStart"></select>
+        </div>
+        <div class="field">
+          <label for="schedEnd">Schedule To</label>
+          <select id="schedEnd"></select>
+        </div>
+        <div class="field">
+          <label for="interval">Interval</label>
+          <select id="interval">
+            <option value="30">30 minutes</option>
+            <option value="60">60 minutes</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="notesPages">Daily Notes Pages</label>
+        <select id="notesPages">
+          <option value="1">1 page per day</option>
+          <option value="2">2 pages per day</option>
+          <option value="3">3 pages per day</option>
+        </select>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="coverPage">
+        <label for="coverPage">Include cover page with month index</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="generate-bar">
+        <button class="generate" id="generateBtn">GENERATE PDF</button>
+        <span id="pageEstimate"></span>
+      </div>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel" role="status">Preparing&hellip;</div>
+      </div>
+      <div class="note">
+        Every page is hyperlinked: month tabs open a calendar page for that month where every date links to its day,
+        the week strip jumps between days, the arrows step a week (or a month on calendar pages), and each Daily Plan
+        page links to its Daily Notes pages and back.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="preview-card card">
+    <h2>Preview</h2>
+    <div class="accent"></div>
+    <p class="desc">Drawn from the same template as the PDF, with your current settings.</p>
+    <div class="page-picker" id="pagePicker" role="group" aria-label="Page to preview">
+      <button type="button" data-page="cover">Cover</button>
+      <button type="button" data-page="month">Month</button>
+      <button type="button" data-page="dayPlan">Daily Plan</button>
+      <button type="button" data-page="dayNotes">Daily Notes</button>
+    </div>
+    <div class="preview-stage">
+      <canvas id="previewCanvas" role="img" aria-label="Preview of the selected planner page"></canvas>
+    </div>
+    <div class="pv-caption" id="pvCaption"></div>
+  </div>
+</div>
+
+</body>
+</html>
