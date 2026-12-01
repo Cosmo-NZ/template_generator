@@ -8,6 +8,7 @@ import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
 import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice } from './storage.js';
 import { THEMES } from '../core/themes.js';
+import { rebaseLayout } from '../core/gridModel.js';
 
 const TEMPLATE_URL = 'templates/classic.json';
 const PAGE_LABELS = { cover: 'Cover', month: 'Month calendar', dayPlan: 'Daily Plan', dayNotes: 'Daily Notes' };
@@ -16,6 +17,12 @@ const $ = id => document.getElementById(id);
 let classicTemplate = null;
 let customTemplate = null;          // the layout saved by the editor, if any
 let previewType = 'dayPlan';
+
+/** The saved custom layout rebuilt on the current Classic template (see rebaseLayout), or null. */
+function loadLayout() {
+  const saved = loadCustomTemplate();
+  return saved ? rebaseLayout(saved, classicTemplate) : null;
+}
 
 /** The template chosen in the Layout menu. */
 const currentTemplate = () => ($('layoutChoice').value === 'custom' && customTemplate) || classicTemplate;
@@ -168,7 +175,7 @@ async function generate() {
 
 async function start() {
   try {
-    const res = await fetch(TEMPLATE_URL);
+    const res = await fetch(TEMPLATE_URL, { cache: 'no-cache' });   // always check for an updated template
     if (!res.ok) throw new Error(`couldn't load ${TEMPLATE_URL} (${res.status})`);
     classicTemplate = await res.json();
   } catch (err) {
@@ -179,13 +186,13 @@ async function start() {
     return;
   }
   fillForm(DEFAULT_OPTIONS);
-  customTemplate = loadCustomTemplate();
+  customTemplate = loadLayout();
   updateLayoutChoice({ preferCustom: true });
   // Pick up layout changes saved by the editor in another tab.
   window.addEventListener('storage', e => {
     if (e.key !== CUSTOM_TEMPLATE_KEY) return;
     const hadCustom = !!customTemplate;
-    customTemplate = loadCustomTemplate();
+    customTemplate = loadLayout();
     updateLayoutChoice({ preferCustom: !hadCustom });
     refresh();
   });

@@ -9,8 +9,10 @@ It ships one template, `templates/classic.json`, which reproduces the original D
 It's a static site with no build step. Serve the folder over HTTP (browsers won't load ES modules from `file://`):
 
 ```bash
-python3 -m http.server 5507 --bind localhost
+python3 scripts/serve.py
 ```
+
+This is a small wrapper around Python's built-in server that tells the browser to check for changed files on every request, so edits show up on a normal reload. (Plain `python3 -m http.server` works too, but browsers may keep using old copies of changed files until you force-reload.)
 
 Then open http://localhost:5507/.
 

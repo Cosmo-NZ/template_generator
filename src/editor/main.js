@@ -4,7 +4,7 @@
 import { PAGE_SHAPES, DEFAULT_OPTIONS, DEFAULT_SHAPE } from '../core/settings.js';
 import { BLOCK_KINDS, COMMON_SETTINGS, blockSettings } from '../core/blocks.js';
 import {
-  findGrid, withEditableDayPlan, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate
+  findGrid, withEditableDayPlan, rebaseLayout, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate
 } from '../core/gridModel.js';
 import { blockFrame } from '../render/grid.js';
 import { resolveFrame } from '../render/layout.js';
@@ -464,7 +464,7 @@ async function importLayout(file) {
   try { parsed = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t a layout file (it isn’t valid JSON).'); return; }
   const errors = validateTemplate(parsed);
   if (errors.length) { toast('That layout can’t be used: ' + errors[0]); return; }
-  commit(() => { t = withEditableDayPlan(parsed); grid = findGrid(t); selectedId = null; }, { panel: true });
+  commit(() => { t = rebaseLayout(parsed, classic); grid = findGrid(t); selectedId = null; }, { panel: true });
   toast('Layout imported. Use Undo to go back to the previous one.');
 }
 
@@ -501,7 +501,7 @@ function buildPalette() {
 
 async function start() {
   try {
-    const res = await fetch('templates/classic.json');
+    const res = await fetch('templates/classic.json', { cache: 'no-cache' });   // always check for an updated template
     if (!res.ok) throw new Error(`couldn't load templates/classic.json (${res.status})`);
     classic = await res.json();
   } catch (err) {
@@ -509,7 +509,7 @@ async function start() {
     return;
   }
   const saved = loadCustomTemplate();
-  t = withEditableDayPlan(saved || classic);
+  t = saved ? rebaseLayout(saved, classic) : withEditableDayPlan(classic);
   grid = findGrid(t);
   $('saveStatus').textContent = saved ? 'Saved in this browser' : 'Changes save automatically';
 
