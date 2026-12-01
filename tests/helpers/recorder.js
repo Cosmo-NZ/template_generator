@@ -48,6 +48,7 @@ export function makeRecordingJsPDF(jsPDF, { compress } = {}) {
       rect: (x, y, w, h, style) => log(`rect ${pt(x, y, w, h)} ${shapeState(style)}`),
       roundedRect: (x, y, w, h, rx, ry, style) => log(`roundedRect ${pt(x, y, w, h)} r=${pt(rx, ry)} ${shapeState(style)}`),
       triangle: (x1, y1, x2, y2, x3, y3, style) => log(`triangle ${pt(x1, y1, x2, y2, x3, y3)} ${shapeState(style)}`),
+      circle: (x, y, r, style) => log(`circle ${pt(x, y)} r=${num(r)} ${shapeState(style)}`),
       link: (x, y, w, h, o = {}) => log(`link ${pt(x, y, w, h)} → page ${o.pageNumber}`)
     };
 

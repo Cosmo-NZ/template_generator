@@ -5,16 +5,17 @@ import { colorOf, drawText, drawLink } from '../draw.js';
 
 /**
  * Checkbox rows filling the frame down to its bottom edge.
- * Props: rowHeight, boxSize, lineInset (where each row's line starts), boxLineWidth, lineWidth.
+ * Props: rowHeight, boxSize, lineInset (where each row's line starts), boxLineWidth, lineWidth,
+ * boxColor, lineColor.
  */
 export function taskList(env, page, el, f) {
   const { doc } = env;
   const step = el.rowHeight ?? 22, box = el.boxSize ?? 10, inset = el.lineInset ?? 15;
   for (let y = f.y + step; y <= f.bottomY; y += step) {
-    doc.setDrawColor(colorOf(env, 'ink'));
+    doc.setDrawColor(colorOf(env, el.boxColor ?? 'ink'));
     doc.setLineWidth(el.boxLineWidth ?? 0.7);
     doc.rect(f.x, y - box, box, box);
-    doc.setDrawColor(colorOf(env, 'rule'));
+    doc.setDrawColor(colorOf(env, el.lineColor ?? 'rule'));
     doc.setLineWidth(el.lineWidth ?? 0.6);
     doc.line(f.x + inset, y, f.x + f.w, y);
   }
@@ -24,32 +25,36 @@ export function taskList(env, page, el, f) {
  * Timed schedule. Rows run from the user's chosen start to end time at their chosen interval,
  * sharing the frame's height equally, each with a dashed half-way line.
  * Props: labelSize, labelBaseline, charSpace, halfLineInset, guides (x offsets of dashed
- * vertical guides), dash, lineWidth, halfLineWidth.
+ * vertical guides), dash, lineWidth, halfLineWidth, halfLines (draw the dashed half-way lines;
+ * default true), lineColor.
  */
 export function schedule(env, page, el, f) {
   const { doc } = env;
   const { schedStart, schedEnd, interval } = env.options;
   const dash = el.dash ?? [2, 2];
+  const lineColor = colorOf(env, el.lineColor ?? 'rule');
   const slots = Math.max(1, Math.round((schedEnd - schedStart) / interval));
   const top = f.y, bot = f.bottomY;
   const slotH = (bot - top) / slots;
   for (let i = 0; i <= slots; i++) {
     const y = top + i * slotH;
-    doc.setDrawColor(colorOf(env, 'rule'));
+    doc.setDrawColor(lineColor);
     doc.setLineWidth(el.lineWidth ?? 0.6);
     doc.setLineDashPattern([], 0);
     doc.line(f.x, y, f.x + f.w, y);
     if (i < slots) {
       drawText(env, fmtMins(schedStart + i * interval), f.x, y + (el.labelBaseline ?? 11), el.labelSize ?? 7.5,
         { color: 'muted', charSpace: el.charSpace ?? 1.2 });
-      doc.setDrawColor(colorOf(env, 'rule'));
-      doc.setLineWidth(el.halfLineWidth ?? 0.5);
-      doc.setLineDashPattern(dash, 0);
-      doc.line(f.x + (el.halfLineInset ?? 42), y + slotH / 2, f.x + f.w, y + slotH / 2);
-      doc.setLineDashPattern([], 0);
+      if (el.halfLines !== false) {
+        doc.setDrawColor(lineColor);
+        doc.setLineWidth(el.halfLineWidth ?? 0.5);
+        doc.setLineDashPattern(dash, 0);
+        doc.line(f.x + (el.halfLineInset ?? 42), y + slotH / 2, f.x + f.w, y + slotH / 2);
+        doc.setLineDashPattern([], 0);
+      }
     }
   }
-  doc.setDrawColor(colorOf(env, 'rule'));
+  doc.setDrawColor(lineColor);
   doc.setLineWidth(el.halfLineWidth ?? 0.5);
   doc.setLineDashPattern(dash, 0);
   for (const gx of el.guides ?? [36, 40]) doc.line(f.x + gx, top, f.x + gx, bot);

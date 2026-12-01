@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Plan Layout Editor</title>
+<link rel="stylesheet" href="styles/app.css">
+<link rel="stylesheet" href="styles/editor.css">
+<script type="module" src="src/editor/main.js"></script>
+</head>
+<body>
+
+<header class="topbar editor-bar">
+  <div>
+    <h1>Daily Plan Layout</h1>
+    <div class="sub">Arrange the blocks on your Daily Plan page. Changes save in this browser as you go.</div>
+  </div>
+  <div class="bar-actions">
+    <button type="button" class="btn" id="undoBtn" title="Undo (Ctrl/⌘ Z)">Undo</button>
+    <button type="button" class="btn" id="redoBtn" title="Redo (Ctrl/⌘ Shift Z)">Redo</button>
+    <button type="button" class="btn" id="exportBtn">Export</button>
+    <button type="button" class="btn" id="importBtn">Import</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <button type="button" class="btn" id="resetBtn">Reset to classic</button>
+    <a class="btn primary" href="index.html">Back to generator</a>
+  </div>
+</header>
+
+<div class="editor-layout">
+  <aside class="card palette-card">
+    <h2>Blocks</h2>
+    <div class="accent"></div>
+    <p class="desc">Drag a block onto the page, or click it to add it to the first free space.</p>
+    <div id="palette" class="palette"></div>
+  </aside>
+
+  <main class="card stage-card">
+    <div class="stage-tools">
+      <div class="field">
+        <label for="shapeSelect">Page shape</label>
+        <select id="shapeSelect"></select>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="lhPreview">
+        <label for="lhPreview">Preview left-handed</label>
+      </div>
+      <span class="save-status" id="saveStatus" role="status"></span>
+    </div>
+    <div class="stage">
+      <div class="page-wrap" id="pageWrap">
+        <canvas id="pageCanvas" role="img" aria-label="Your Daily Plan page"></canvas>
+        <div class="overlay" id="overlay" aria-label="Layout grid"></div>
+      </div>
+    </div>
+    <p class="kbd-hint">Select a block, then use the arrow keys to move it, Shift + arrows to resize it, and Delete to remove it.</p>
+  </main>
+
+  <aside class="card props-card">
+    <h2 id="propsTitle">Block settings</h2>
+    <div class="accent"></div>
+    <div id="props"></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>

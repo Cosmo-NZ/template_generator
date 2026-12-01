@@ -2,7 +2,7 @@
 
 Generates a personalised, fully hyperlinked PDF planner, like the [Daily Planner](https://github.com/Cosmo-NZ/Daily_Planner), except that every page's layout lives in a **JSON template** instead of being hard-coded. One renderer turns any template into the PDF, and the same renderer draws the live preview.
 
-This is the foundation for a visual, drag-and-drop template editor. Today it ships one template, `templates/classic.json`, which reproduces the original Daily Planner exactly.
+It ships one template, `templates/classic.json`, which reproduces the original Daily Planner exactly, and a visual editor for designing your own Daily Plan page.
 
 ## Running it
 
@@ -13,6 +13,19 @@ python3 -m http.server 5507 --bind localhost
 ```
 
 Then open http://localhost:5507/.
+
+## Layout editor
+
+`editor.html` (linked from the generator as "Design your own Daily Plan page") lets you design the Daily Plan page visually. The page's navigation header stays fixed; everything below it is a 12-column × 24-row grid of blocks.
+
+- **Add** a block by dragging it from the Blocks list onto the page, or click it to drop it in the first free space. If it doesn't fit where you drop it, it shrinks to fit.
+- **Move** a block by dragging it; **resize** it with the handle at its bottom-right corner. Blocks snap to the grid and can't overlap.
+- **Keyboard:** select a block, then use the arrow keys to move it, Shift + arrows to resize it, Delete to remove it, and Ctrl/⌘ Z to undo (Shift to redo).
+- **Settings:** each block has a title (leave it empty for none), title and line colours from the template's palette, and settings for its type.
+- **Preview** the layout in any page shape, or left-handed (columns mirrored; editing is paused in that view).
+- Your layout **saves in this browser** as you go. **Export** downloads it as a JSON file; **Import** loads one. **Reset to classic** starts over, and can be undone.
+
+The generator's Layout menu then offers "My layout" alongside "Classic".
 
 ## Tests
 
@@ -25,24 +38,31 @@ The test suite builds a full year of planner with both the original single-file 
 
 The PDF bytes themselves differ only because the original sets one redundant line width on each Daily Plan page, plus the stream lengths and file offsets that shifts.
 
+`tests/grid.test.js` covers the layout grid: geometry, mirroring, the editing rules (collisions, moving, resizing, finding and fitting space), template validation, and rendering every block type in every page shape and hand.
+
 ## How it fits together
 
 ```
 index.html                 settings form + preview
-styles/app.css
+editor.html                Daily Plan layout editor
+styles/                    app.css (shared), editor.css
 src/core/                  no drawing here
   calendar.js              month/day names, date helpers
   settings.js              page shapes, fonts, default options
   pagePlan.js              page order and numbers: cover, month calendars, day pages
+  blocks.js                block types: palette entries, sizes, settings, defaults
+  gridModel.js             grid editing rules and template validation
 src/render/                draws a template
   buildPlanner.js          whole PDF: page size, font embedding, every page
   renderPage.js            one page: expands parts, positions and draws each element
   layout.js                turns an element's frame into coordinates (shapes, mirroring)
+  grid.js                  where each grid block sits on the page
   targets.js               named link targets → page numbers
   draw.js                  text, arrows, links, {token} substitution
-  canvasDoc.js             canvas stand-in for jsPDF, used by the preview
-  widgets/                 one function per element type
-src/app/                   browser glue: form, preview, font loading
+  canvasDoc.js             canvas stand-in for jsPDF, used by the previews
+  widgets/                 one function per element type; grid.js draws the blocks
+src/app/                   generator glue: form, preview, fonts, saved layout
+src/editor/main.js         the layout editor
 templates/classic.json     the original layout as data
 assets/fonts/              PDF fonts (latin-subset bold TTF) and UI fonts
 vendor/jspdf.umd.min.js    jsPDF 4.2.1
@@ -107,7 +127,27 @@ Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}` and `
 | `schedule` | Timed rows for the chosen hours | `labelSize`, `halfLineInset`, `guides`, `dash` |
 | `ruledLines` | Writing lines down to the frame's bottom | `spacing`, `color`, `lineWidth` |
 | `monthCalendar` | Month grid, each date linking to its day | `gap`, `cellHeight`, `scaleWithPage`, `weekendFill` |
+| `grid` | A layout grid of content blocks (what the editor edits) | `columns`, `rows`, `gap`, `rowGap`, `blocks` |
 
 Link targets for `navButtons` and `pageToggle`: `prevWeek`, `nextWeek`, `prevMonth`, `nextMonth`, `plan`, `notes`, `cover`.
+
+### Grid blocks
+
+A `grid` divides its frame into `columns` × `rows` cells, with `gap` points between columns and `rowGap` between rows. Rows are proportional, so a layout fills any page shape. With `"mirror": true`, left-handed users get the columns mirrored.
+
+Each block has `kind`, `col`, `row`, `colSpan`, `rowSpan` (in cells, counting from 0), an optional `id`, and its settings:
+
+| Kind | Draws | Settings (all blocks also have `title`, `titleColor`, `lineColor`) |
+|---|---|---|
+| `checklist` | Rows with tick boxes | `rowHeight` |
+| `schedule` | Timed rows for the planner's hours | `halfLines` |
+| `lined` | Writing lines | `spacing` |
+| `dotGrid` | Dots | `spacing` |
+| `box` | An open box with a label | |
+| `numbered` | A short numbered list | `count` |
+| `tracker` | Circles or squares to fill in | `count`, `shape` |
+| `labelled` | A line for each label | `labels` (comma-separated) |
+
+Defaults, palette sizes and minimum sizes for each kind are in `src/core/blocks.js`.
 
 Each widget's full list of settings and their defaults is documented at the top of its function in `src/render/widgets/`.
