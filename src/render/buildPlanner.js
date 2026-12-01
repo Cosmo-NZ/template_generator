@@ -3,6 +3,7 @@
 // code runs in the browser and under Node (for tests).
 
 import { PAGE_SHAPES, FONTS, normalizeOptions } from '../core/settings.js';
+import { applyTheme } from '../core/themes.js';
 import { planPages } from '../core/pagePlan.js';
 import { renderPage, describePage } from './renderPage.js';
 
@@ -21,8 +22,9 @@ export function pageSize(template, pageShape) {
  * @param {boolean}  [args.compress=true]
  * @returns {Promise<object>} the jsPDF document
  */
-export async function buildPlanner({ jsPDF, template, options, fontData, onProgress, compress = true }) {
+export async function buildPlanner({ jsPDF, template: baseTemplate, options, fontData, onProgress, compress = true }) {
   const o = normalizeOptions(options);
+  const template = applyTheme(baseTemplate, o.theme);
   const { width: PW, height: PH } = pageSize(template, o.pageShape);
   const doc = new jsPDF({ unit: 'pt', format: [PW, PH], compress });
 

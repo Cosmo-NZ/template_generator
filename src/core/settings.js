@@ -1,6 +1,8 @@
 // User-facing settings: page shapes, fonts and the default options.
 // These describe *what the user chose*; the look of each page lives in the template (templates/*.json).
 
+import { THEMES, DEFAULT_THEME } from './themes.js';
+
 /** Page shapes share the template's width and differ only in height. */
 export const PAGE_SHAPES = {
   '3x4': {
@@ -40,6 +42,7 @@ export const DEFAULT_OPTIONS = {
   weekStart: 1,          // 1 = Monday, 0 = Sunday
   leftHanded: false,
   font: DEFAULT_FONT,
+  theme: DEFAULT_THEME,
   pageShape: DEFAULT_SHAPE,
   schedStart: 510,       // minutes since midnight (08:30)
   schedEnd: 1020,        // 17:00
@@ -53,6 +56,7 @@ export function normalizeOptions(o = {}) {
   const r = { ...DEFAULT_OPTIONS, ...o };
   if (!PAGE_SHAPES[r.pageShape]) r.pageShape = DEFAULT_SHAPE;
   if (!FONTS[r.font]) r.font = DEFAULT_FONT;
+  if (!THEMES[r.theme]) r.theme = DEFAULT_THEME;
   r.name = String(r.name || '').trim() || 'Daily Planner';
   return r;
 }

@@ -11,15 +11,13 @@ import { resolveFrame } from '../render/layout.js';
 import { pageSize } from '../render/buildPlanner.js';
 import { renderPreview } from '../app/preview.js';
 import { ensureWebFont } from '../app/fonts.js';
-import { loadCustomTemplate, saveCustomTemplate } from '../app/storage.js';
+import { loadCustomTemplate, saveCustomTemplate, loadThemeChoice, saveThemeChoice } from '../app/storage.js';
+import { THEMES, DEFAULT_THEME, ROLE_NAMES, applyTheme } from '../core/themes.js';
 
 const CSS_WIDTH = 450;                       // displayed page width in pixels
-// Friendly names for the palette's colours, for tooltips and screen readers.
-const COLOR_NAMES = {
-  ink: 'Navy', muted: 'Slate', faint: 'Light grey', rule: 'Pale grey', highlight: 'Pale blue',
-  tab: 'Mist', coverBg: 'Cover blue', accent: 'Soft blue', paper: 'White'
-};
-const colorName = key => COLOR_NAMES[key] || key;
+// Colour roles offered for block titles and lines. Blocks store the role, so they follow the theme.
+const SWATCH_ROLES = ['ink', 'muted', 'accent', 'rule', 'faint', 'highlight', 'tab'];
+const colorName = key => ROLE_NAMES[key] || key;
 const DRAG_THRESHOLD = 4;                    // pixels before a press on the palette becomes a drag
 const $ = id => document.getElementById(id);
 
@@ -27,7 +25,7 @@ let classic;                                 // the built-in template, for "Rese
 let t;                                       // the template being edited
 let grid;                                    // its Daily Plan grid (inside t)
 let selectedId = null;
-let view = { pageShape: DEFAULT_SHAPE, leftHanded: false };
+let view = { pageShape: DEFAULT_SHAPE, leftHanded: false, theme: DEFAULT_THEME };
 let geo;                                     // current page geometry, in points and pixels
 const undoStack = [], redoStack = [];
 
@@ -116,7 +114,7 @@ function render({ panel = false, focus = false } = {}) {
 function renderCanvas() {
   renderPreview($('pageCanvas'), {
     template: t,
-    options: { ...DEFAULT_OPTIONS, pageShape: view.pageShape, leftHanded: view.leftHanded },
+    options: { ...DEFAULT_OPTIONS, pageShape: view.pageShape, leftHanded: view.leftHanded, theme: view.theme },
     pageType: 'dayPlan', cssWidth: CSS_WIDTH
   });
 }
@@ -243,7 +241,9 @@ function settingField(def, value, b) {
     row.className = 'swatches';
     row.setAttribute('role', 'group');
     row.setAttribute('aria-labelledby', id);
-    for (const [name, hex] of Object.entries(t.colors)) {
+    const colors = applyTheme(t, view.theme).colors;
+    for (const name of SWATCH_ROLES.filter(r => r in colors)) {
+      const hex = colors[name];
       const sw = document.createElement('button');
       sw.type = 'button'; sw.className = 'swatch';
       sw.style.background = hex;
@@ -519,6 +519,20 @@ async function start() {
     $('shapeSelect').appendChild(o);
   }
   $('shapeSelect').addEventListener('change', () => { view.pageShape = $('shapeSelect').value; render(); });
+
+  const savedTheme = loadThemeChoice();
+  if (THEMES[savedTheme]) view.theme = savedTheme;
+  for (const [key, th] of Object.entries(THEMES)) {
+    const o = document.createElement('option');
+    o.value = key; o.textContent = th.label;
+    if (key === view.theme) o.selected = true;
+    $('themeSelect').appendChild(o);
+  }
+  $('themeSelect').addEventListener('change', () => {
+    view.theme = $('themeSelect').value;
+    saveThemeChoice(view.theme);
+    render({ panel: true });       // swatches show the new theme's colours
+  });
   $('lhPreview').addEventListener('change', () => {
     view.leftHanded = $('lhPreview').checked;
     if (view.leftHanded) toast('Left-handed preview. Switch it off to edit.');

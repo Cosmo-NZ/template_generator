@@ -45,7 +45,7 @@
 /* stage */
 .stage-tools { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
 .stage-tools .field { margin-bottom: 0; }
-.stage-tools .field select { width: auto; min-width: 230px; }
+.stage-tools .field select { width: auto; min-width: 150px; }
 .save-status { font-size: 12.5px; color: var(--text-muted); margin-left: auto; padding-bottom: 8px; }
 .save-status.error { color: #a32d2d; }
 .stage {

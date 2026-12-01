@@ -2,7 +2,7 @@
 
 Generates a personalised, fully hyperlinked PDF planner, like the [Daily Planner](https://github.com/Cosmo-NZ/Daily_Planner), except that every page's layout lives in a **JSON template** instead of being hard-coded. One renderer turns any template into the PDF, and the same renderer draws the live preview.
 
-It ships one template, `templates/classic.json`, which reproduces the original Daily Planner exactly, and a visual editor for designing your own Daily Plan page.
+It ships one template, `templates/classic.json`, which reproduces the original Daily Planner layout (with slightly darker grey text for readability), six colour themes, and a visual editor for designing your own Daily Plan page.
 
 ## Running it
 
@@ -16,16 +16,33 @@ Then open http://localhost:5507/.
 
 ## Layout editor
 
-`editor.html` (linked from the generator as "Design your own Daily Plan page") lets you design the Daily Plan page visually. The page's navigation header stays fixed; everything below it is a 12-column × 24-row grid of blocks.
+`editor.html` (the generator's **Edit layout** button, next to the Layout menu) lets you design the Daily Plan page visually. The page's navigation header stays fixed; everything below it is a 12-column × 24-row grid of blocks.
 
 - **Add** a block by dragging it from the Blocks list onto the page, or click it to drop it in the first free space. If it doesn't fit where you drop it, it shrinks to fit.
 - **Move** a block by dragging it; **resize** it with the handle at its bottom-right corner. Blocks snap to the grid and can't overlap.
 - **Keyboard:** select a block, then use the arrow keys to move it, Shift + arrows to resize it, Delete to remove it, and Ctrl/⌘ Z to undo (Shift to redo).
-- **Settings:** each block has a title (leave it empty for none), title and line colours from the template's palette, and settings for its type.
-- **Preview** the layout in any page shape, or left-handed (columns mirrored; editing is paused in that view).
+- **Settings:** each block has a title (leave it empty for none), title and line colours, and settings for its type. Colours are chosen by role (Text, Lines, Accent…), so they follow whichever colour theme you pick.
+- **Preview** the layout in any page shape and colour theme, or left-handed (columns mirrored; editing is paused in that view).
 - Your layout **saves in this browser** as you go. **Export** downloads it as a JSON file; **Import** loads one. **Reset to classic** starts over, and can be undone.
 
 The generator's Layout menu then offers "My layout" alongside "Classic".
+
+## Colour themes
+
+Six themes, chosen in the generator's **Colour Theme** menu (the editor previews in the same theme):
+
+| Theme | Feel |
+|---|---|
+| Navy | The original look (default) |
+| Sage | Calm and natural |
+| Blush | Soft and warm |
+| Lavender | Gentle and creative |
+| Terracotta | Earthy and cosy |
+| Charcoal | Pure greys, sharpest on black-and-white e-ink |
+
+On a black-and-white e-ink screen the tinted themes all show as similar greys; their hues appear on colour e-ink, iPads and Android tablets. Charcoal is built for greyscale screens.
+
+Templates refer to colours by role (`ink`, `muted`, `faint`, `rule`, `highlight`, `tab`, `coverBg`, `accent`, `paper`), so a theme is just a value for each role, defined in `src/core/themes.js`. Every theme keeps main text at 7:1 contrast or more against the page and highlights, and secondary text at 4.5:1 or more, including on the pale tab and cover tints. Navy is the original palette with its secondary text darkened from `#6b7488` to `#5f687f` to meet that.
 
 ## Tests
 
@@ -34,11 +51,11 @@ npm install
 npm test
 ```
 
-The test suite builds a full year of planner with both the original single-file planner (`tests/reference/planner-v1.html`) and the template renderer, for five settings combinations that cover both hands, both week starts, all page shapes, all fonts, 1–3 notes pages, a leap year and edge-case schedules. It records everything each one draws (every line, box, text and link, with its position, colour, line width, dash and font settings) and checks they match page by page.
-
-The PDF bytes themselves differ only because the original sets one redundant line width on each Daily Plan page, plus the stream lengths and file offsets that shifts.
+The test suite builds a full year of planner with both the original single-file planner (`tests/reference/planner-v1.html`) and the template renderer, for five settings combinations that cover both hands, both week starts, all page shapes, all fonts, 1–3 notes pages, a leap year and edge-case schedules. It records everything each one draws (every line, box, text and link, with its position, colour, line width, dash and font settings) and checks they match page by page. The one deliberate difference, Navy's darker secondary text, is translated back before comparing, so everything else must match exactly.
 
 `tests/grid.test.js` covers the layout grid: geometry, mirroring, the editing rules (collisions, moving, resizing, finding and fitting space), template validation, and rendering every block type in every page shape and hand.
+
+`tests/themes.test.js` checks that Navy matches the original palette, every theme defines every role, contrast stays readable, and every colour drawn in a PDF comes from the chosen theme (including custom layouts).
 
 ## How it fits together
 
@@ -49,6 +66,7 @@ styles/                    app.css (shared), editor.css
 src/core/                  no drawing here
   calendar.js              month/day names, date helpers
   settings.js              page shapes, fonts, default options
+  themes.js                colour themes and role names
   pagePlan.js              page order and numbers: cover, month calendars, day pages
   blocks.js                block types: palette entries, sizes, settings, defaults
   gridModel.js             grid editing rules and template validation
