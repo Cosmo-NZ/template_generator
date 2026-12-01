@@ -38,6 +38,25 @@ export function withEditableDayPlan(template) {
   return t;
 }
 
+/**
+ * A saved or imported custom layout, brought up to date: the current built-in template with the
+ * layout's own Daily Plan grid in it. The editor only changes the grid, so everything else in a
+ * saved copy is just an old snapshot of the built-in template; rebuilding means layouts saved
+ * before a navigation change (like the week number) pick it up too.
+ */
+export function rebaseLayout(saved, base) {
+  const fresh = withEditableDayPlan(base);
+  const savedGrid = findGrid(saved);
+  if (!savedGrid) return fresh;
+  const grid = findGrid(fresh);
+  Object.assign(grid, structuredClone({
+    columns: savedGrid.columns, rows: savedGrid.rows, gap: savedGrid.gap, rowGap: savedGrid.rowGap,
+    blocks: savedGrid.blocks
+  }));
+  if (saved.name) fresh.name = saved.name;
+  return fresh;
+}
+
 // ---------- geometry rules ----------
 
 const overlap = (a, b) =>

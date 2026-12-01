@@ -10,7 +10,7 @@ import { blockFrame } from '../src/render/grid.js';
 import { BLOCK_KINDS } from '../src/core/blocks.js';
 import { FONTS, normalizeOptions, PAGE_SHAPES } from '../src/core/settings.js';
 import {
-  defaultGrid, findGrid, withEditableDayPlan, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate
+  defaultGrid, findGrid, withEditableDayPlan, rebaseLayout, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate
 } from '../src/core/gridModel.js';
 
 const root = new URL('../', import.meta.url);
@@ -96,6 +96,32 @@ test('validation: built-in templates are valid; broken ones are explained', () =
   assert.ok(errors.some(e => /outside the grid/.test(e)));
   assert.ok(validateTemplate({ schema: 2 }).length > 0);
   assert.ok(validateTemplate(null).length > 0);
+});
+
+test('saved layouts are rebuilt on the current template, keeping only their grid', async () => {
+  // A layout saved before the week-number feature: its copy of the header has no week label.
+  const old = structuredClone(classic);
+  old.parts.dayHeader = old.parts.dayHeader.filter(el => el.when !== 'weekNumber');
+  const saved = withEditableDayPlan(old);
+  const g = findGrid(saved);
+  g.blocks = [
+    { id: 'b1', kind: 'tracker', col: 0, row: 0, colSpan: 6, rowSpan: 4, title: 'HABITS', count: 6 },
+    { id: 'b2', kind: 'lined', col: 6, row: 0, colSpan: 6, rowSpan: 24 }
+  ];
+  saved.name = 'Marc’s layout';
+
+  const rebased = rebaseLayout(saved, classic);
+  assert.deepEqual(validateTemplate(rebased), []);
+  assert.deepEqual(findGrid(rebased).blocks, g.blocks, 'the grid is kept exactly');
+  assert.notEqual(findGrid(rebased).blocks, g.blocks, '…as a copy, not shared');
+  assert.equal(rebased.name, 'Marc’s layout');
+  assert.deepEqual(rebased.parts, classic.parts, 'the header comes from the current template');
+
+  const page = (await record(rebased, { weekNumber: true, notesPages: 1, cover: false })).pages[1];
+  assert.ok(page.some(s => s.startsWith('text "WEEK 01"')), 'the week number now shows on the old layout');
+  assert.ok(page.some(s => s.startsWith('text "HABITS"')), 'with the saved blocks');
+
+  assert.deepEqual(findGrid(rebaseLayout(classic, classic)).blocks, defaultGrid().blocks, 'no grid saved: the default layout');
 });
 
 // ---------- rendering ----------
