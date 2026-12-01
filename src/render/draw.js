@@ -1,7 +1,7 @@
 // Low-level drawing helpers used by every widget. They work on any object with the jsPDF
 // drawing API — a real jsPDF document, or the canvas stand-in used for the live preview.
 
-import { MONTHS, MONTHS_ABBR, DAYS_FULL, pad2 } from '../core/calendar.js';
+import { MONTHS, MONTHS_ABBR, DAYS_FULL, pad2, weekNumber } from '../core/calendar.js';
 
 /** Resolve a template colour name (e.g. "ink") to a hex value; hex values pass through. */
 export function colorOf(env, c) {
@@ -45,7 +45,7 @@ export const flipAlign = a => (a === 'left' ? 'right' : a === 'right' ? 'left' :
 
 /**
  * Replace {tokens} in template text with values for the current page:
- * {name} {year} {month} {monthAbbr} {weekday} {dd}
+ * {name} {year} {month} {monthAbbr} {weekday} {dd} {week}
  */
 export function fillTokens(text, env, page) {
   const m = page.date ? page.date.getMonth() : page.month;
@@ -55,7 +55,8 @@ export function fillTokens(text, env, page) {
     month: m != null ? MONTHS[m] : '',
     monthAbbr: m != null ? MONTHS_ABBR[m] : '',
     weekday: page.date ? DAYS_FULL[page.date.getDay()] : '',
-    dd: page.date ? pad2(page.date.getDate()) : ''
+    dd: page.date ? pad2(page.date.getDate()) : '',
+    week: page.date ? pad2(weekNumber(page.date, env.options.weekStart)) : ''
   };
   return String(text).replace(/\{(\w+)\}/g, (all, k) => (k in values ? values[k] : all));
 }

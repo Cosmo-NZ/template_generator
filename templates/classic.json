@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "Classic",
   "description": "The original Daily Planner layout: cover, month calendars, Daily Plan and Daily Notes pages.",
-  "page": { "width": 540, "designHeight": 720 },
+  "page": { "width": 540, "designHeight": 720, "margin": 36 },
   "colors": {
     "ink": "#212a52",
     "muted": "#5f687f",
@@ -18,10 +18,13 @@
     "dayHeader": [
       { "type": "monthTabs", "frame": { "x": 36, "y": 14, "w": 468, "h": 20 },
         "fill": "tab", "activeFill": "highlight", "textColor": "muted", "activeTextColor": "ink",
-        "radius": 3, "inset": 0.75, "labelSize": 7.5, "labelBaseline": 13, "charSpace": 0.7 },
+        "radius": 3, "inset": 0.75, "labelSize": 7.5, "labelBaseline": 13, "charSpace": 0.7,
+        "gap": 12, "sideWidth": 24, "sideInset": 8 },
       { "type": "navButtons", "frame": { "x": 428, "y": 46, "w": 76, "h": 18 }, "mirror": true,
         "prev": "prevWeek", "next": "nextWeek",
         "buttonWidth": 36, "gap": 4, "radius": 3, "stroke": "ink", "lineWidth": 0.8, "arrowSize": 6 },
+      { "type": "text", "when": "weekNumber", "frame": { "x": 420, "y": 58 }, "mirror": true,
+        "text": "WEEK {week}", "size": 8, "charSpace": 1.2, "align": "right", "color": "muted" },
       { "type": "text", "frame": { "x": 36, "y": 60 }, "mirror": true,
         "text": "{weekday} {dd} | {month}", "size": 14.5, "charSpace": 1.8, "align": "left", "color": "ink" },
       { "type": "weekStrip", "frame": { "x": 36, "y": 80, "w": 262 }, "mirror": true,
@@ -48,7 +51,8 @@
     "month": [
       { "type": "monthTabs", "frame": { "x": 36, "y": 14, "w": 468, "h": 20 },
         "fill": "tab", "activeFill": "highlight", "textColor": "muted", "activeTextColor": "ink",
-        "radius": 3, "inset": 0.75, "labelSize": 7.5, "labelBaseline": 13, "charSpace": 0.7 },
+        "radius": 3, "inset": 0.75, "labelSize": 7.5, "labelBaseline": 13, "charSpace": 0.7,
+        "gap": 12, "sideWidth": 24, "sideInset": 8 },
       { "type": "navButtons", "frame": { "x": 428, "y": 46, "w": 76, "h": 18 }, "mirror": true,
         "prev": "prevMonth", "next": "nextMonth",
         "buttonWidth": 36, "gap": 4, "radius": 3, "stroke": "ink", "lineWidth": 0.8, "arrowSize": 6 },
