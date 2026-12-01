@@ -6,13 +6,27 @@ import { planPages } from '../core/pagePlan.js';
 import { buildPlanner } from '../render/buildPlanner.js';
 import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
+import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY } from './storage.js';
 
 const TEMPLATE_URL = 'templates/classic.json';
 const PAGE_LABELS = { cover: 'Cover', month: 'Month calendar', dayPlan: 'Daily Plan', dayNotes: 'Daily Notes' };
 const $ = id => document.getElementById(id);
 
-let template = null;
+let classicTemplate = null;
+let customTemplate = null;          // the layout saved by the editor, if any
 let previewType = 'dayPlan';
+
+/** The template chosen in the Layout menu. */
+const currentTemplate = () => ($('layoutChoice').value === 'custom' && customTemplate) || classicTemplate;
+
+/** Offer "My layout" only once the editor has saved one. */
+function updateLayoutChoice({ preferCustom = false } = {}) {
+  const opt = $('layoutChoice').querySelector('option[value="custom"]');
+  opt.disabled = !customTemplate;
+  opt.textContent = customTemplate ? 'My layout' : 'My layout (make one in the layout editor)';
+  if (!customTemplate) $('layoutChoice').value = 'classic';
+  else if (preferCustom) $('layoutChoice').value = 'custom';
+}
 
 // ---------- form setup ----------
 
@@ -79,6 +93,7 @@ function readOptions() {
 let previewToken = 0;
 async function refresh() {
   const o = readOptions();
+  const template = currentTemplate();
   const shape = PAGE_SHAPES[o.pageShape];
   $('pageShapeHint').textContent = `${shape.desc} Pages are ${template.page.width} × ${Math.round(shape.height)} pt ` +
     `(${ptToIn(template.page.width)} × ${ptToIn(shape.height)} in).`;
@@ -110,7 +125,7 @@ async function generate() {
   label.textContent = 'Building pages…';
   try {
     const doc = await buildPlanner({
-      jsPDF: window.jspdf.jsPDF, template, options: o, fontData: await fontBase64(o.font),
+      jsPDF: window.jspdf.jsPDF, template: currentTemplate(), options: o, fontData: await fontBase64(o.font),
       onProgress: p => { fill.style.width = Math.round(p * 96) + '%'; label.textContent = `Building pages… ${Math.round(p * 100)}%`; }
     });
     label.textContent = 'Saving PDF…';
@@ -134,7 +149,7 @@ async function start() {
   try {
     const res = await fetch(TEMPLATE_URL);
     if (!res.ok) throw new Error(`couldn't load ${TEMPLATE_URL} (${res.status})`);
-    template = await res.json();
+    classicTemplate = await res.json();
   } catch (err) {
     $('progressWrap').style.display = 'block';
     $('progressLabel').classList.add('error');
@@ -143,6 +158,16 @@ async function start() {
     return;
   }
   fillForm(DEFAULT_OPTIONS);
+  customTemplate = loadCustomTemplate();
+  updateLayoutChoice({ preferCustom: true });
+  // Pick up layout changes saved by the editor in another tab.
+  window.addEventListener('storage', e => {
+    if (e.key !== CUSTOM_TEMPLATE_KEY) return;
+    const hadCustom = !!customTemplate;
+    customTemplate = loadCustomTemplate();
+    updateLayoutChoice({ preferCustom: !hadCustom });
+    refresh();
+  });
   for (const el of document.querySelectorAll('.settings input, .settings select')) {
     el.addEventListener('input', refresh);
     el.addEventListener('change', refresh);

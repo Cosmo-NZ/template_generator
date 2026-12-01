@@ -75,6 +75,9 @@ export class CanvasDoc {
     ctx.closePath();
     this._paint(style);
   }
+  circle(x, y, r, style) {
+    this.ctx.beginPath(); this.ctx.arc(x, y, r, 0, Math.PI * 2); this._paint(style);
+  }
   triangle(x1, y1, x2, y2, x3, y3, style) {
     const ctx = this.ctx;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath();
