@@ -1,4 +1,5 @@
-// Proves the template renderer reproduces the original planner exactly.
+// Proves the template renderer reproduces the original planner exactly, apart from one deliberate
+// change: Navy's secondary text is darker, for contrast.
 //
 // For each settings combination, builds a full year with both the original code
 // (tests/reference/planner-v1.html) and the template renderer (templates/classic.json), records
@@ -61,20 +62,24 @@ function describeFirstDifference(expected, actual) {
   return null;
 }
 
+// The one intentional change from the original: Navy's secondary text was darkened for contrast.
+// It's translated back before comparing, so everything else must still match exactly.
+const ORIGINAL_MUTED = '#6b7488', NAVY_MUTED = template.colors.muted;
+const asOriginal = pages => pages.map(p => p.map(s => s.split(NAVY_MUTED).join(ORIGINAL_MUTED)));
+
 for (const [name, overrides] of Object.entries(CASES)) {
   test(name, async t => {
     const options = normalizeOptions(overrides);
     const original = await recordReference(options);
     const rendered = await recordTemplate(options);
 
+    assert.notEqual(NAVY_MUTED, ORIGINAL_MUTED);
+    assert.ok(rendered.pages.flat().some(s => s.includes(NAVY_MUTED)), 'the darker grey is used');
     assert.equal(rendered.pages.length, original.pages.length, 'page count differs');
-    const diff = describeFirstDifference(original.pages, rendered.pages);
+    const diff = describeFirstDifference(original.pages, asOriginal(rendered.pages));
     assert.equal(diff, null, diff ? `Output differs at ${diff}` : '');
 
     const steps = original.pages.reduce((n, p) => n + p.length, 0);
-    const sameBytes = original.real.output() === rendered.real.output();
-    // The original sets one redundant line width per Daily Plan page (overridden before anything is
-    // drawn), so its bytes are expected to differ by that, plus the stream lengths and offsets it shifts.
-    t.diagnostic(`${original.pages.length} pages, ${steps} drawing steps identical; PDF bytes ${sameBytes ? 'identical' : 'differ'}`);
+    t.diagnostic(`${original.pages.length} pages, ${steps} drawing steps match (apart from the darker grey)`);
   });
 }

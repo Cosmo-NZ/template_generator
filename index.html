@@ -35,11 +35,14 @@
       <p class="desc">General settings that apply for the document as a whole.</p>
       <div class="field">
         <label for="layoutChoice">Layout</label>
-        <select id="layoutChoice">
-          <option value="classic">Classic</option>
-          <option value="custom">My layout</option>
-        </select>
-        <p class="field-hint"><a href="editor.html">Design your own Daily Plan page</a> in the layout editor.</p>
+        <div class="select-with-action">
+          <select id="layoutChoice">
+            <option value="classic">Classic</option>
+            <option value="custom">My layout</option>
+          </select>
+          <a class="action-btn" href="editor.html">Edit layout</a>
+        </div>
+        <p class="field-hint">Design your own Daily Plan page in the layout editor.</p>
       </div>
       <div class="field">
         <label for="calYear">Calendar Year</label>
@@ -64,6 +67,11 @@
       <div class="field">
         <label for="fontChoice">Planner Font</label>
         <select id="fontChoice"></select>
+      </div>
+      <div class="field">
+        <label for="themeChoice">Colour Theme</label>
+        <select id="themeChoice"></select>
+        <div class="theme-swatches" id="themeSwatches" aria-hidden="true"></div>
       </div>
       <div class="field">
         <label for="pageShape">Page Shape</label>

@@ -42,3 +42,15 @@ export function customSavedAt() {
 
 /** Storage key, so other pages can react when it changes in another tab. */
 export const CUSTOM_TEMPLATE_KEY = KEY;
+
+// The chosen colour theme, shared so the editor previews in the theme picked in the generator.
+const THEME_KEY = 'plannerTemplate.theme';
+export const THEME_CHOICE_KEY = THEME_KEY;
+
+export function loadThemeChoice() {
+  try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; }
+}
+
+export function saveThemeChoice(key) {
+  try { localStorage.setItem(THEME_KEY, key); } catch (e) { /* not essential */ }
+}

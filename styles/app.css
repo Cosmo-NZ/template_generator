@@ -15,7 +15,7 @@
   --pastel-grey: #eff0f2;
   --page-bg: #e9eef5;
   --card-border: #dde4ec;
-  --text-muted: #6b7488;
+  --text-muted: #5f687f;
   --line-light: #c5cdd9;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -69,7 +69,18 @@ header.topbar .sub { font-size: 12.5px; color: var(--text-muted); margin-top: 1p
   margin-bottom: 5px;
 }
 .field-hint { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-top: 6px; }
-.field-hint a { color: var(--navy); font-weight: 700; }
+.theme-swatches { display: flex; gap: 6px; margin-top: 8px; }
+.theme-swatches i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--card-border); }
+.select-with-action { display: flex; gap: 8px; align-items: stretch; }
+.select-with-action select { flex: 1; min-width: 0; }
+.action-btn {
+  display: inline-flex; align-items: center; white-space: nowrap;
+  font-size: 14px; font-weight: 700; color: #fff; text-decoration: none;
+  background: var(--navy); border-radius: 6px; padding: 0 16px;
+  transition: background 0.15s;
+}
+.action-btn:hover { background: var(--navy-soft); }
+.action-btn:focus-visible { outline: 2px solid var(--pastel-blue-deep); outline-offset: 2px; }
 .field input[type="text"], .field select {
   width: 100%;
   font-family: inherit;

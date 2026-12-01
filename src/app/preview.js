@@ -2,6 +2,7 @@
 // code that produces the PDF.
 
 import { FONTS, normalizeOptions } from '../core/settings.js';
+import { applyTheme } from '../core/themes.js';
 import { planPages } from '../core/pagePlan.js';
 import { CanvasDoc } from '../render/canvasDoc.js';
 import { renderPage, describePage } from '../render/renderPage.js';
@@ -15,6 +16,7 @@ import { pageSize } from '../render/buildPlanner.js';
  */
 export function renderPreview(canvas, { template, options, pageType, cssWidth = 318 }) {
   const o = normalizeOptions(options);
+  template = applyTheme(template, o.theme);
   const { width, height } = pageSize(template, o.pageShape);
   const plan = planPages(o);
   let index = plan.pages.findIndex(p => p.type === pageType);

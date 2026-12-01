@@ -6,7 +6,8 @@ import { planPages } from '../core/pagePlan.js';
 import { buildPlanner } from '../render/buildPlanner.js';
 import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
-import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY } from './storage.js';
+import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice } from './storage.js';
+import { THEMES } from '../core/themes.js';
 
 const TEMPLATE_URL = 'templates/classic.json';
 const PAGE_LABELS = { cover: 'Cover', month: 'Month calendar', dayPlan: 'Daily Plan', dayNotes: 'Daily Notes' };
@@ -70,6 +71,20 @@ function fillForm(d) {
   }
 
   for (const [key, s] of Object.entries(PAGE_SHAPES)) addOption($('pageShape'), key, s.option, key === d.pageShape);
+
+  const savedTheme = loadThemeChoice();
+  const theme = THEMES[savedTheme] ? savedTheme : d.theme;
+  for (const [key, th] of Object.entries(THEMES)) addOption($('themeChoice'), key, `${th.label} — ${th.desc.toLowerCase()}`, key === theme);
+}
+
+/** Show the chosen theme's main colours under its menu. */
+function showThemeSwatches(themeKey) {
+  const c = THEMES[themeKey].colors;
+  $('themeSwatches').replaceChildren(...['ink', 'muted', 'rule', 'highlight', 'accent'].map(role => {
+    const i = document.createElement('i');
+    i.style.background = c[role];
+    return i;
+  }));
 }
 
 function readOptions() {
@@ -79,6 +94,7 @@ function readOptions() {
     weekStart: parseInt($('weekStart').value, 10),
     leftHanded: $('handedness').value === 'left',
     font: $('fontChoice').value,
+    theme: $('themeChoice').value,
     pageShape: $('pageShape').value,
     schedStart: parseInt($('schedStart').value, 10),
     schedEnd: parseInt($('schedEnd').value, 10),
@@ -95,6 +111,7 @@ async function refresh() {
   const o = readOptions();
   const template = currentTemplate();
   const shape = PAGE_SHAPES[o.pageShape];
+  showThemeSwatches(o.theme);
   $('pageShapeHint').textContent = `${shape.desc} Pages are ${template.page.width} × ${Math.round(shape.height)} pt ` +
     `(${ptToIn(template.page.width)} × ${ptToIn(shape.height)} in).`;
   $('pageEstimate').textContent = `${planPages(o).pages.length.toLocaleString()} pages · ${daysInYear(o.year).length} days`;
@@ -109,7 +126,7 @@ async function refresh() {
   try { await ensureWebFont(o.font); } catch (e) { /* draw with the fallback font */ }
   if (token !== previewToken) return;                // a newer change has already redrawn
   const page = renderPreview($('previewCanvas'), { template, options: o, pageType: previewType });
-  $('pvCaption').textContent = [PAGE_LABELS[page.type], shape.short, o.leftHanded ? 'Left handed' : 'Right handed',
+  $('pvCaption').textContent = [PAGE_LABELS[page.type], THEMES[o.theme].label, shape.short, o.leftHanded ? 'Left handed' : 'Right handed',
     (o.weekStart === 1 ? 'Monday' : 'Sunday') + ' start', o.year].join(' · ');
 }
 
@@ -178,6 +195,7 @@ async function start() {
     previewType = b.dataset.page;
     refresh();
   });
+  $('themeChoice').addEventListener('change', () => saveThemeChoice($('themeChoice').value));
   $('generateBtn').addEventListener('click', generate);
   refresh();
 }
