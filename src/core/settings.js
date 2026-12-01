@@ -36,6 +36,11 @@ export const FONTS = {
 };
 export const DEFAULT_FONT = 'ptsans';
 
+/** Where the month tabs go on calendar and day pages. */
+export const TAB_POSITIONS = {
+  top: 'Top', bottom: 'Bottom', left: 'Left side', right: 'Right side'
+};
+
 export const DEFAULT_OPTIONS = {
   name: 'Planner Name Here',
   year: 2026,
@@ -48,7 +53,9 @@ export const DEFAULT_OPTIONS = {
   schedEnd: 1020,        // 17:00
   interval: 30,          // minutes per schedule row
   notesPages: 2,
-  cover: true
+  cover: true,
+  tabPosition: 'top',
+  weekNumber: false      // show "WEEK 07" beside the arrows on day pages
 };
 
 /** Fill in defaults and fall back from unknown values, so the renderer can trust its input. */
@@ -57,6 +64,8 @@ export function normalizeOptions(o = {}) {
   if (!PAGE_SHAPES[r.pageShape]) r.pageShape = DEFAULT_SHAPE;
   if (!FONTS[r.font]) r.font = DEFAULT_FONT;
   if (!THEMES[r.theme]) r.theme = DEFAULT_THEME;
+  if (!TAB_POSITIONS[r.tabPosition]) r.tabPosition = 'top';
+  r.weekNumber = !!r.weekNumber;
   r.name = String(r.name || '').trim() || 'Daily Planner';
   return r;
 }

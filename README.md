@@ -27,6 +27,11 @@ Then open http://localhost:5507/.
 
 The generator's Layout menu then offers "My layout" alongside "Classic".
 
+## Navigation options
+
+- **Month tabs** can go along the top (the default), along the bottom, or down the left or right side. On the sides they become a column of tall tabs inside the page margin. When the tabs leave the top, the rest of the page moves up into the space; custom layouts follow automatically.
+- **Week number:** optionally shows "WEEK 07" beside the week arrows on Daily Plan and Notes pages. With a Monday start it uses ISO 8601 week numbers (so 1 January can be in week 52 or 53 of the previous year); with a Sunday start, week 1 is the week containing 1 January.
+
 ## Colour themes
 
 Six themes, chosen in the generator's **Colour Theme** menu (the editor previews in the same theme):
@@ -56,6 +61,8 @@ The test suite builds a full year of planner with both the original single-file 
 `tests/grid.test.js` covers the layout grid: geometry, mirroring, the editing rules (collisions, moving, resizing, finding and fitting space), template validation, and rendering every block type in every page shape and hand.
 
 `tests/themes.test.js` checks that Navy matches the original palette, every theme defines every role, contrast stays readable, and every colour drawn in a PDF comes from the chosen theme (including custom layouts).
+
+`tests/navigation.test.js` checks each month-tab position (the tabs fill their own strip with nothing else in it, content keeps clear, links still go to the month pages), known week numbers, and that the week label never touches the day title in any font or hand.
 
 ## How it fits together
 
@@ -121,11 +128,13 @@ All measurements are in points (1/72 inch) from the top-left of the page.
 | `bottom: n` | Stretch down to `n` points above the bottom of the page. |
 | `anchor: "center"` | Keep a numeric `y` vertically centred when the page is taller than `designHeight`. |
 
+Element setting `"when": "<option>"` draws the element only when that option is on (the week label uses `"when": "weekNumber"`).
+
 Element setting `"mirror": true` flips the element to the other side of the page for left-handed users. A text element with a width keeps its alignment inside its mirrored box; one without a width flips left/right alignment.
 
 ### Text tokens
 
-Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}` and `{dd}`, filled in for each page.
+Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}`, `{dd}` and `{week}`, filled in for each page.
 
 ### Element types
 
@@ -135,7 +144,7 @@ Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}` and `
 | `line` | Line from (x, y) to (x + w, y + h) | `color`, `lineWidth` |
 | `text` | One line of text | `text`, `size`, `color`, `charSpace`, `align`, `uppercase` |
 | `heading` | Label with a rule under it | `label`, `size`, `ruleOffset`, `ruleColor`, `ruleWidth` |
-| `monthTabs` | 12 month tabs linking to the month calendars | `fill`, `activeFill`, `textColor`, `activeTextColor`, `labelSize` |
+| `monthTabs` | 12 month tabs linking to the month calendars (placed by the Month Tabs option) | `fill`, `activeFill`, `textColor`, `activeTextColor`, `labelSize`, `gap`, `sideWidth`, `sideInset` |
 | `navButtons` | ◀ ▶ buttons | `prev`, `next` (link targets), `buttonWidth`, `gap` |
 | `weekStrip` | The week's 7 days, linking to each | `cellWidth`, `cellHeight`, `gap` |
 | `pageToggle` | Daily Plan ⇄ Daily Notes button | `label`, `labelX`, `arrow`, `arrowX`, `target` |

@@ -8,13 +8,31 @@ import { resolveTarget } from '../targets.js';
 const currentMonth = page => (page.date ? page.date.getMonth() : page.month);
 
 /**
- * Row of 12 month tabs across the frame, each linking to that month's calendar page.
- * Props: fill, activeFill, textColor, activeTextColor, radius, inset, labelSize, labelBaseline, charSpace.
+ * 12 month tabs, each linking to that month's calendar page: a row across the frame, or a
+ * column down it when the frame is `vertical` (tabs on the left or right side of the page).
+ * Props: fill, activeFill, textColor, activeTextColor, radius, inset, labelSize, labelBaseline,
+ * charSpace; gap, sideWidth, sideInset (used for placement by tabLayout).
  */
 export function monthTabs(env, page, el, f) {
   const { doc } = env;
-  const tabW = f.w / 12, inset = el.inset ?? 0.75, r = el.radius ?? 3;
+  const inset = el.inset ?? 0.75, r = el.radius ?? 3;
   const active = currentMonth(page);
+  if (f.vertical) {
+    const tabH = f.h / 12;
+    // Same baseline relative to the tab's middle as the row version.
+    const baseline = (el.labelBaseline ?? 13) - ((el.frame && el.frame.h) || 20) / 2;
+    for (let i = 0; i < 12; i++) {
+      const y = f.y + i * tabH;
+      const on = i === active;
+      doc.setFillColor(colorOf(env, on ? (el.activeFill ?? 'highlight') : (el.fill ?? 'tab')));
+      doc.roundedRect(f.x, y + inset, f.w, tabH - inset * 2, r, r, 'F');
+      drawText(env, MONTHS_ABBR[i], f.x + f.w / 2, y + tabH / 2 + baseline, el.labelSize ?? 7.5,
+        { color: on ? (el.activeTextColor ?? 'ink') : (el.textColor ?? 'muted'), align: 'center', charSpace: el.charSpace ?? 0.7 });
+      drawLink(env, f.x, y, f.w, tabH, env.plan.monthPage[i]);
+    }
+    return;
+  }
+  const tabW = f.w / 12;
   for (let i = 0; i < 12; i++) {
     const x = f.x + i * tabW;
     const on = i === active;

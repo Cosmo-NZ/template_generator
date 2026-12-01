@@ -1,6 +1,6 @@
 // Wires the settings form to the live preview and the PDF builder.
 
-import { PAGE_SHAPES, FONTS, DEFAULT_OPTIONS, normalizeOptions, ptToIn } from '../core/settings.js';
+import { PAGE_SHAPES, FONTS, TAB_POSITIONS, DEFAULT_OPTIONS, normalizeOptions, ptToIn } from '../core/settings.js';
 import { fmtMins, daysInYear } from '../core/calendar.js';
 import { planPages } from '../core/pagePlan.js';
 import { buildPlanner } from '../render/buildPlanner.js';
@@ -71,6 +71,8 @@ function fillForm(d) {
   }
 
   for (const [key, s] of Object.entries(PAGE_SHAPES)) addOption($('pageShape'), key, s.option, key === d.pageShape);
+  for (const [key, label] of Object.entries(TAB_POSITIONS)) addOption($('tabPosition'), key, label, key === d.tabPosition);
+  $('weekNumber').checked = d.weekNumber;
 
   const savedTheme = loadThemeChoice();
   const theme = THEMES[savedTheme] ? savedTheme : d.theme;
@@ -100,7 +102,9 @@ function readOptions() {
     schedEnd: parseInt($('schedEnd').value, 10),
     interval: parseInt($('interval').value, 10),
     notesPages: parseInt($('notesPages').value, 10),
-    cover: $('coverPage').checked
+    cover: $('coverPage').checked,
+    tabPosition: $('tabPosition').value,
+    weekNumber: $('weekNumber').checked
   });
 }
 
