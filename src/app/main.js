@@ -6,7 +6,7 @@ import { planPages } from '../core/pagePlan.js';
 import { buildPlanner } from '../render/buildPlanner.js';
 import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
-import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice } from './storage.js';
+import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice, loadViewChoices, saveViewChoices } from './storage.js';
 import { THEMES } from '../core/themes.js';
 import { rebaseLayout } from '../core/gridModel.js';
 
@@ -122,6 +122,7 @@ async function refresh() {
   const o = readOptions();
   const template = currentTemplate();
   const shape = PAGE_SHAPES[o.pageShape];
+  saveViewChoices(o);
   showThemeSwatches(o.theme);
   $('pageShapeHint').textContent = `${shape.desc} Pages are ${template.page.width} × ${Math.round(shape.height)} pt ` +
     `(${ptToIn(template.page.width)} × ${ptToIn(shape.height)} in).`;
@@ -185,7 +186,8 @@ async function start() {
     $('generateBtn').disabled = true;
     return;
   }
-  fillForm(DEFAULT_OPTIONS);
+  // Page shape, hand, tabs and week number as last chosen here or in the layout editor.
+  fillForm(normalizeOptions({ ...DEFAULT_OPTIONS, ...loadViewChoices() }));
   customTemplate = loadLayout();
   updateLayoutChoice({ preferCustom: true });
   // Pick up layout changes saved by the editor in another tab.

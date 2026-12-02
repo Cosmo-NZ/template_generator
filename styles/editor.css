@@ -55,7 +55,6 @@
 .page-wrap { position: relative; flex: none; }
 #pageCanvas { display: block; background: #fff; border: 1px solid var(--line-light); box-shadow: 0 2px 8px rgba(33, 42, 82, 0.10); }
 .overlay { position: absolute; inset: 0; touch-action: none; }
-.overlay.view-only { pointer-events: none; }
 .overlay .guides { position: absolute; pointer-events: none; }
 .kbd-hint { font-size: 12.5px; color: var(--text-muted); margin-top: 12px; text-align: center; }
 
