@@ -31,7 +31,8 @@ The **File name** box above Generate PDF suggests a name from the planner's name
 - **Move** a block by dragging it; **resize** it with the handle at its bottom-right corner. Blocks snap to the grid and can't overlap.
 - **Keyboard:** select a block, then use the arrow keys to move it, Shift + arrows to resize it, Delete to remove it, and Ctrl/⌘ Z to undo (Shift to redo).
 - **Settings:** each block has a title (leave it empty for none), title and line colours, and settings for its type. Colours are chosen by role (Text, Lines, Accent…), so they follow whichever colour theme you pick.
-- **Preview** the layout in any page shape and colour theme, or left-handed (columns mirrored; editing is paused in that view).
+- **See the page as it will print:** any page shape, colour theme and month-tab position, with or without the week number, and right- or left-handed. These settings are shared with the generator, so the editor opens the way the generator is set, and changes here carry back.
+- **Edit in either hand.** Left-handed, the columns are mirrored and you edit what you see; the layout is still stored once and mirrors for the other hand.
 - Your layout **saves in this browser** as you go. **Export** downloads it as a JSON file; **Import** loads one. **Reset to classic** starts over, and can be undone.
 
 The generator's Layout menu then offers "My layout" alongside "Classic".

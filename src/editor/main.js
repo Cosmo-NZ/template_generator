@@ -1,17 +1,19 @@
 // Daily Plan layout editor: drag blocks from the palette onto the page's grid, move and resize
 // them, and change their settings. The page underneath is the real renderer's output.
 
-import { PAGE_SHAPES, DEFAULT_OPTIONS, DEFAULT_SHAPE } from '../core/settings.js';
+import { PAGE_SHAPES, TAB_POSITIONS, DEFAULT_OPTIONS, normalizeOptions } from '../core/settings.js';
 import { BLOCK_KINDS, COMMON_SETTINGS, blockSettings } from '../core/blocks.js';
 import {
-  findGrid, withEditableDayPlan, rebaseLayout, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate
+  findGrid, withEditableDayPlan, rebaseLayout, canPlace, movedTo, resizedTo, findSpace, fitAt, nextBlockId, validateTemplate,
+  mirroredBlock, mirroredGrid
 } from '../core/gridModel.js';
 import { blockFrame } from '../render/grid.js';
-import { resolveFrame } from '../render/layout.js';
+import { resolveFrame, tabLayout } from '../render/layout.js';
+import { pageElements } from '../render/renderPage.js';
 import { pageSize } from '../render/buildPlanner.js';
 import { renderPreview } from '../app/preview.js';
 import { ensureWebFont } from '../app/fonts.js';
-import { loadCustomTemplate, saveCustomTemplate, loadThemeChoice, saveThemeChoice } from '../app/storage.js';
+import { loadCustomTemplate, saveCustomTemplate, loadThemeChoice, saveThemeChoice, loadViewChoices, saveViewChoices } from '../app/storage.js';
 import { THEMES, DEFAULT_THEME, ROLE_NAMES, applyTheme } from '../core/themes.js';
 
 const CSS_WIDTH = 450;                       // displayed page width in pixels
@@ -25,7 +27,8 @@ let classic;                                 // the built-in template, for "Rese
 let t;                                       // the template being edited
 let grid;                                    // its Daily Plan grid (inside t)
 let selectedId = null;
-let view = { pageShape: DEFAULT_SHAPE, leftHanded: false, theme: DEFAULT_THEME };
+// How the page is shown; shared with the generator (see loadViewChoices).
+let view = normalizeOptions({ ...DEFAULT_OPTIONS, theme: DEFAULT_THEME });
 let geo;                                     // current page geometry, in points and pixels
 const undoStack = [], redoStack = [];
 
@@ -33,8 +36,11 @@ const undoStack = [], redoStack = [];
 
 function computeGeometry() {
   const { width, height } = pageSize(t, view.pageShape);
-  const env = { pageWidth: width, pageHeight: height, template: t, options: { leftHanded: false } };
-  const frame = resolveFrame(grid, env, {});
+  const env = { pageWidth: width, pageHeight: height, template: t, options: view };
+  // The grid moves with the month tabs, exactly as renderPage places it.
+  const tabsEl = pageElements(t, 'dayPlan').find(el => el.type === 'monthTabs');
+  const chrome = tabsEl ? tabLayout(env, tabsEl) : null;
+  const frame = resolveFrame(grid, { ...env, chrome }, {});
   const scale = CSS_WIDTH / width;
   geo = {
     scale, frame,
@@ -42,6 +48,14 @@ function computeGeometry() {
     rowPx: (frame.h + grid.rowGap) / grid.rows * scale
   };
 }
+
+// Layouts are stored right-handed. In the left-handed view the columns are mirrored, so the
+// editor works on a mirrored copy of the grid ("screen" positions, what you see) and mirrors each
+// change back before storing it. Mirroring twice gives the original, so one function does both.
+const mirroredView = () => geo.frame.mirrored;
+const onScreen = b => (mirroredView() ? mirroredBlock(grid, b) : b);
+const toStored = onScreen;
+const screenGrid = () => (mirroredView() ? mirroredGrid(grid) : grid);
 
 const pxBox = f => ({ left: f.x * geo.scale + 'px', top: f.y * geo.scale + 'px', width: f.w * geo.scale + 'px', height: f.h * geo.scale + 'px' });
 
@@ -114,15 +128,16 @@ function render({ panel = false, focus = false } = {}) {
 function renderCanvas() {
   renderPreview($('pageCanvas'), {
     template: t,
-    options: { ...DEFAULT_OPTIONS, pageShape: view.pageShape, leftHanded: view.leftHanded, theme: view.theme },
+    options: view,
     pageType: 'dayPlan', cssWidth: CSS_WIDTH
   });
 }
 
 function describeBlock(b) {
   const title = blockSettings(b).title;
-  return `${BLOCK_KINDS[b.kind].label}${title ? ' “' + title + '”' : ''}: ${b.colSpan} columns wide, ${b.rowSpan} rows tall, ` +
-    `starting at column ${b.col + 1}, row ${b.row + 1}`;
+  const s = onScreen(b);                       // describe what's on screen
+  return `${BLOCK_KINDS[b.kind].label}${title ? ' “' + title + '”' : ''}: ${s.colSpan} columns wide, ${s.rowSpan} rows tall, ` +
+    `starting at column ${s.col + 1}, row ${s.row + 1}`;
 }
 
 function guides() {
@@ -152,8 +167,6 @@ function guides() {
 function renderOverlay(focus) {
   const ov = $('overlay');
   ov.innerHTML = '';
-  ov.classList.toggle('view-only', view.leftHanded);
-  if (view.leftHanded) return;            // editing happens in the right-handed view
   ov.appendChild(guides());
   for (const b of grid.blocks) {
     const el = document.createElement('div');
@@ -163,7 +176,7 @@ function renderOverlay(focus) {
     el.setAttribute('role', 'button');
     el.setAttribute('aria-pressed', String(b.id === selectedId));
     el.setAttribute('aria-label', describeBlock(b));
-    Object.assign(el.style, pxBox(blockFrame(geo.frame, grid, b)));
+    Object.assign(el.style, pxBox(blockFrame(geo.frame, grid, onScreen(b))));
     const tag = document.createElement('span');
     tag.className = 'tag';
     tag.textContent = BLOCK_KINDS[b.kind].label;
@@ -179,6 +192,7 @@ function renderOverlay(focus) {
   }
 }
 
+/** Outline of a proposed position (in screen columns). */
 function showGhost(b, ok) {
   let g = $('overlay').querySelector('.ghost');
   if (!g) { g = document.createElement('div'); g.className = 'ghost'; $('overlay').appendChild(g); }
@@ -304,17 +318,18 @@ function select(id, { focus = false } = {}) {
   renderPanel();
 }
 
+/** Add a block at `place`, given in screen columns. */
 function addBlock(kind, place) {
   commit(() => {
     const id = nextBlockId(grid);
-    grid.blocks.push({ id, kind, ...place, title: BLOCK_KINDS[kind].defaults.title });
+    grid.blocks.push({ id, kind, ...toStored(place), title: BLOCK_KINDS[kind].defaults.title });
     selectedId = id;
   }, { panel: true });
   toast(`Added ${BLOCK_KINDS[kind].label.toLowerCase()}.`);
 }
 
 function addAtFreeSpace(kind) {
-  const place = findSpace(grid, kind);
+  const place = findSpace(screenGrid(), kind);     // first free space as you read the page
   if (!place) { toast('There’s no free space on the page. Make a block smaller or remove one first.'); return; }
   addBlock(kind, place);
 }
@@ -326,12 +341,16 @@ function removeBlock(id) {
   toast(`Removed ${BLOCK_KINDS[b.kind].label.toLowerCase()}. Use Undo to bring it back.`);
 }
 
-/** Move or resize by whole cells; refuses moves that would overlap or leave the grid. */
+/**
+ * Move or resize by whole cells, in the direction the arrow points on screen; refuses moves that
+ * would overlap or leave the grid.
+ */
 function nudge(b, dCol, dRow, resize) {
-  const next = resize ? resizedTo(grid, b, b.colSpan + dCol, b.rowSpan + dRow) : movedTo(grid, b, b.col + dCol, b.row + dRow);
-  if (next.col === b.col && next.row === b.row && next.colSpan === b.colSpan && next.rowSpan === b.rowSpan) return;
-  if (!canPlace(grid, next)) { toast('Another block is in the way.'); return; }
-  commit(() => Object.assign(b, next), { focus: true });
+  const sg = screenGrid(), s = onScreen(b);
+  const next = resize ? resizedTo(sg, s, s.colSpan + dCol, s.rowSpan + dRow) : movedTo(sg, s, s.col + dCol, s.row + dRow);
+  if (next.col === s.col && next.row === s.row && next.colSpan === s.colSpan && next.rowSpan === s.rowSpan) return;
+  if (!canPlace(sg, next)) { toast('Another block is in the way.'); return; }
+  commit(() => Object.assign(b, toStored(next)), { focus: true });
 }
 
 // ---------- pointer interaction ----------
@@ -348,7 +367,8 @@ function onBlockPointerDown(e) {
   const b = grid.blocks.find(x => x.id === el.dataset.id);
   e.preventDefault();
   select(b.id);
-  drag = { mode: e.target.closest('.handle') ? 'resize' : 'move', block: b, orig: { ...b }, start: cellAt(e.clientX, e.clientY) };
+  // orig and candidate are screen positions; the block is only changed on drop.
+  drag = { mode: e.target.closest('.handle') ? 'resize' : 'move', block: b, orig: onScreen(b), sg: screenGrid(), start: cellAt(e.clientX, e.clientY) };
   $('overlay').setPointerCapture(e.pointerId);
 }
 
@@ -356,9 +376,9 @@ function onOverlayPointerMove(e) {
   if (!drag || drag.mode === 'add') return;
   const c = cellAt(e.clientX, e.clientY);
   const dc = c.col - drag.start.col, dr = c.row - drag.start.row;
-  const o = drag.orig;
-  drag.candidate = drag.mode === 'move' ? movedTo(grid, o, o.col + dc, o.row + dr) : resizedTo(grid, o, o.colSpan + dc, o.rowSpan + dr);
-  drag.ok = canPlace(grid, drag.candidate);
+  const o = drag.orig, sg = drag.sg;
+  drag.candidate = drag.mode === 'move' ? movedTo(sg, o, o.col + dc, o.row + dr) : resizedTo(sg, o, o.colSpan + dc, o.rowSpan + dr);
+  drag.ok = canPlace(sg, drag.candidate);
   showGhost(drag.candidate, drag.ok);
 }
 
@@ -371,12 +391,12 @@ function onOverlayPointerUp() {
   const changed = ['col', 'row', 'colSpan', 'rowSpan'].some(k => candidate[k] !== orig[k]);
   if (!changed) return;
   if (!ok) { toast('Another block is in the way.'); return; }
-  commit(() => Object.assign(block, candidate), { focus: true });
+  commit(() => Object.assign(block, toStored(candidate)), { focus: true });
 }
 
 function onPalettePointerDown(e) {
   const item = e.target.closest('.palette-item');
-  if (!item || e.button !== 0 || view.leftHanded) return;
+  if (!item || e.button !== 0) return;
   e.preventDefault();
   item.setPointerCapture(e.pointerId);
   drag = { mode: 'add', kind: item.dataset.kind, x: e.clientX, y: e.clientY, moved: false, chip: null };
@@ -395,10 +415,11 @@ function onPalettePointerMove(e) {
   drag.chip.style.left = e.clientX + 'px';
   drag.chip.style.top = e.clientY + 'px';
   const c = cellAt(e.clientX, e.clientY);
-  drag.place = c.inside ? fitAt(grid, drag.kind, c.col, c.row) : null;
+  const sg = screenGrid();
+  drag.place = c.inside ? fitAt(sg, drag.kind, c.col, c.row) : null;
   if (!c.inside) { hideGhost(); return; }
   const [w, h] = BLOCK_KINDS[drag.kind].size;
-  showGhost(drag.place || movedTo(grid, { col: 0, row: 0, colSpan: w, rowSpan: h }, c.col, c.row), !!drag.place);
+  showGhost(drag.place || movedTo(sg, { col: 0, row: 0, colSpan: w, rowSpan: h }, c.col, c.row), !!drag.place);
 }
 
 function onPalettePointerUp(e) {
@@ -495,7 +516,7 @@ function buildPalette() {
   // Keyboard users add blocks with Enter/Space (a click without a pointer press).
   pal.addEventListener('click', e => {
     const item = e.target.closest('.palette-item');
-    if (item && e.detail === 0 && !view.leftHanded) addAtFreeSpace(item.dataset.kind);
+    if (item && e.detail === 0) addAtFreeSpace(item.dataset.kind);
   });
 }
 
@@ -513,12 +534,26 @@ async function start() {
   grid = findGrid(t);
   $('saveStatus').textContent = saved ? 'Saved in this browser' : 'Changes save automatically';
 
-  for (const [key, s] of Object.entries(PAGE_SHAPES)) {
-    const o = document.createElement('option');
-    o.value = key; o.textContent = s.option;
-    $('shapeSelect').appendChild(o);
-  }
-  $('shapeSelect').addEventListener('change', () => { view.pageShape = $('shapeSelect').value; render(); });
+  // Open showing the page as the generator was last set to make it.
+  view = normalizeOptions({ ...view, ...loadViewChoices() });
+  const addOptions = (sel, entries, current) => {
+    for (const [key, text] of entries) {
+      const o = document.createElement('option');
+      o.value = key; o.textContent = text;
+      if (key === current) o.selected = true;
+      sel.appendChild(o);
+    }
+  };
+  /** Change how the page is shown, remember it for the generator too, and redraw. */
+  const setView = change => { view = normalizeOptions({ ...view, ...change }); saveViewChoices(view); render(); };
+  addOptions($('shapeSelect'), Object.entries(PAGE_SHAPES).map(([k, s]) => [k, s.option]), view.pageShape);
+  addOptions($('tabSelect'), Object.entries(TAB_POSITIONS), view.tabPosition);
+  $('lhPreview').checked = view.leftHanded;
+  $('weekPreview').checked = view.weekNumber;
+  $('shapeSelect').addEventListener('change', () => setView({ pageShape: $('shapeSelect').value }));
+  $('tabSelect').addEventListener('change', () => setView({ tabPosition: $('tabSelect').value }));
+  $('weekPreview').addEventListener('change', () => setView({ weekNumber: $('weekPreview').checked }));
+  $('lhPreview').addEventListener('change', () => setView({ leftHanded: $('lhPreview').checked }));
 
   const savedTheme = loadThemeChoice();
   if (THEMES[savedTheme]) view.theme = savedTheme;
@@ -529,14 +564,9 @@ async function start() {
     $('themeSelect').appendChild(o);
   }
   $('themeSelect').addEventListener('change', () => {
-    view.theme = $('themeSelect').value;
+    view = { ...view, theme: $('themeSelect').value };
     saveThemeChoice(view.theme);
     render({ panel: true });       // swatches show the new theme's colours
-  });
-  $('lhPreview').addEventListener('change', () => {
-    view.leftHanded = $('lhPreview').checked;
-    if (view.leftHanded) toast('Left-handed preview. Switch it off to edit.');
-    render();
   });
 
   const ov = $('overlay');

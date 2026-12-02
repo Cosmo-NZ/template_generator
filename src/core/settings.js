@@ -66,6 +66,7 @@ export function normalizeOptions(o = {}) {
   if (!THEMES[r.theme]) r.theme = DEFAULT_THEME;
   if (!TAB_POSITIONS[r.tabPosition]) r.tabPosition = 'top';
   r.weekNumber = !!r.weekNumber;
+  r.leftHanded = !!r.leftHanded;
   r.name = String(r.name || '').trim() || 'Daily Planner';
   return r;
 }

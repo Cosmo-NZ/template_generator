@@ -54,3 +54,24 @@ export function loadThemeChoice() {
 export function saveThemeChoice(key) {
   try { localStorage.setItem(THEME_KEY, key); } catch (e) { /* not essential */ }
 }
+
+// How the page is shown: page shape, handedness, month-tab position and week number. Shared so
+// the editor opens showing the page the way the generator will make it, and back again.
+const VIEW_KEY = 'plannerTemplate.view';
+const VIEW_FIELDS = ['pageShape', 'leftHanded', 'tabPosition', 'weekNumber'];
+
+/** The saved view choices (unchecked: pass them through normalizeOptions), or {}. */
+export function loadViewChoices() {
+  try {
+    const v = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}');
+    return v && typeof v === 'object' ? Object.fromEntries(VIEW_FIELDS.filter(k => k in v).map(k => [k, v[k]])) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export function saveViewChoices(options) {
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify(Object.fromEntries(VIEW_FIELDS.map(k => [k, options[k]]))));
+  } catch (e) { /* not essential */ }
+}

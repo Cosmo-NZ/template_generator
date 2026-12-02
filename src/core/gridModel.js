@@ -129,6 +129,16 @@ export function fitAt(grid, kind, col, row) {
   return null;
 }
 
+/**
+ * A block (or position) as it appears with the grid's columns mirrored, as left-handed users see
+ * it. Mirroring twice gives the original, so the same call converts back. Layouts are always
+ * stored unmirrored; the editor uses this to let people edit in the mirrored view.
+ */
+export const mirroredBlock = (grid, b) => ({ ...b, col: grid.columns - b.col - b.colSpan });
+
+/** The grid as seen mirrored: same size and gaps, every block mirrored. */
+export const mirroredGrid = grid => ({ ...grid, blocks: grid.blocks.map(b => mirroredBlock(grid, b)) });
+
 export function nextBlockId(grid) {
   let n = grid.blocks.length + 1;
   while (grid.blocks.some(b => b.id === 'b' + n)) n++;
