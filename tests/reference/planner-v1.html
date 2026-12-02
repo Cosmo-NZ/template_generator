@@ -659,7 +659,7 @@ function drawPlanBody(doc, o) {
   doc.setLineWidth(0.6);
   for (let y = bodyTop + step; y <= taskBottom; y += step) {
     doc.setDrawColor(NAVY); doc.setLineWidth(0.7);
-    doc.rect(tasksX, y - 10, 10, 10);
+    doc.rect(tasksX, y - step / 2 - 5, 10, 10);   // centred in its row
     doc.setDrawColor(LINE_LIGHT); doc.setLineWidth(0.6);
     doc.line(tasksX + 15, y, tasksX + tasksW, y);
   }

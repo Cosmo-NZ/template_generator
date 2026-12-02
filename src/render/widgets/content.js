@@ -5,7 +5,8 @@ import { colorOf, drawText, drawLink, wrapText, pdfSafe } from '../draw.js';
 import { holidaysOn } from './holidays.js';
 
 /**
- * Checkbox rows filling the frame down to its bottom edge.
+ * Checkbox rows filling the frame down to its bottom edge. Each box is centred in its row, above
+ * the row's writing line.
  * Props: rowHeight, boxSize, lineInset (where each row's line starts), boxLineWidth, lineWidth,
  * boxColor, lineColor.
  */
@@ -15,7 +16,7 @@ export function taskList(env, page, el, f) {
   for (let y = f.y + step; y <= f.bottomY; y += step) {
     doc.setDrawColor(colorOf(env, el.boxColor ?? 'ink'));
     doc.setLineWidth(el.boxLineWidth ?? 0.7);
-    doc.rect(f.x, y - box, box, box);
+    doc.rect(f.x, y - step / 2 - box / 2, box, box);   // centred in its row
     doc.setDrawColor(colorOf(env, el.lineColor ?? 'rule'));
     doc.setLineWidth(el.lineWidth ?? 0.6);
     doc.line(f.x + inset, y, f.x + f.w, y);
