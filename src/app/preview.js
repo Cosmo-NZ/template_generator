@@ -14,7 +14,7 @@ import { pageSize } from '../render/buildPlanner.js';
  * no page of that type (e.g. the cover is switched off).
  * @returns {object} the page that was drawn
  */
-export function renderPreview(canvas, { template, options, pageType, cssWidth = 318 }) {
+export function renderPreview(canvas, { template, options, pageType, holidays = {}, cssWidth = 318 }) {
   const o = normalizeOptions(options);
   template = applyTheme(template, o.theme);
   const { width, height } = pageSize(template, o.pageShape);
@@ -22,7 +22,7 @@ export function renderPreview(canvas, { template, options, pageType, cssWidth = 
   let index = plan.pages.findIndex(p => p.type === pageType);
   if (index < 0) index = plan.pages.findIndex(p => p.type === 'month');
   const doc = new CanvasDoc(canvas, width, height, cssWidth);
-  const env = { doc, template, options: o, plan, pageWidth: width, pageHeight: height, fontName: FONTS[o.font].name };
+  const env = { doc, template, options: o, plan, pageWidth: width, pageHeight: height, fontName: FONTS[o.font].name, holidays };
   const page = describePage(plan, index);
   renderPage(env, page);
   return page;

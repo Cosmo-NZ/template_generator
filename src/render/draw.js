@@ -26,6 +26,48 @@ export function drawText(env, str, x, y, size, { color = 'ink', charSpace = 1, a
   doc.text(str, drawX, y, { charSpace });
 }
 
+/** Visible width of letter-spaced text, as drawText draws it. */
+export function textWidth(env, str, size, charSpace = 1) {
+  const { doc } = env;
+  str = String(str);
+  doc.setFont(env.fontName, 'bold');
+  doc.setFontSize(size);
+  return doc.getTextWidth(str) + charSpace * Math.max(0, str.length - 1);
+}
+
+// The embedded fonts cover Latin-1 plus common punctuation. Other letters lose their accents
+// (ā → a) rather than going missing in the PDF.
+const EXTRA_GLYPHS = '…·‘’“”–—•';
+export const pdfSafe = s => String(s).normalize('NFC').replace(/[^\u0000-ÿ]/g, ch =>
+  EXTRA_GLYPHS.includes(ch) ? ch : ch.normalize('NFD').replace(/[^\u0000-ÿ]/g, ''));
+
+/** `str` with "…" on the end, shortened as needed to fit `maxW`. */
+function ellipsize(env, str, size, charSpace, maxW) {
+  let s = str.replace(/…$/, '');
+  while (s.length > 1 && textWidth(env, s.trimEnd() + '…', size, charSpace) > maxW) s = s.slice(0, -1);
+  return s.trimEnd() + '…';
+}
+
+/** `str`, shortened with "…" if needed to fit `maxW`. */
+export function fitText(env, str, size, charSpace, maxW) {
+  return textWidth(env, str, size, charSpace) <= maxW ? str : ellipsize(env, str, size, charSpace, maxW);
+}
+
+/** Split `str` into lines no wider than `maxW`, at most `maxLines` (the last shortened with "…"). */
+export function wrapText(env, str, size, charSpace, maxW, maxLines) {
+  const lines = [];
+  let cur = '';
+  for (const word of String(str).split(/\s+/).filter(Boolean)) {
+    const next = cur ? cur + ' ' + word : word;
+    if (!cur || textWidth(env, next, size, charSpace) <= maxW) cur = next;
+    else { lines.push(cur); cur = word; }
+  }
+  if (cur) lines.push(cur);
+  const out = lines.slice(0, maxLines).map(l => fitText(env, l, size, charSpace, maxW));
+  if (lines.length > maxLines) out[maxLines - 1] = ellipsize(env, out[maxLines - 1], size, charSpace, maxW);
+  return out;
+}
+
 /** Filled arrowhead centred on (cx, cy), pointing 'left' or 'right'. */
 export function drawTriangle(env, cx, cy, size, dir, color = 'ink') {
   const { doc } = env;

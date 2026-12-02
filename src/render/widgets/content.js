@@ -1,7 +1,8 @@
 // Content widgets: the areas people write in.
 
 import { DAYS_ABBR, dateKey, fmtMins, pad2 } from '../../core/calendar.js';
-import { colorOf, drawText, drawLink } from '../draw.js';
+import { colorOf, drawText, drawLink, wrapText, pdfSafe } from '../draw.js';
+import { holidaysOn } from './holidays.js';
 
 /**
  * Checkbox rows filling the frame down to its bottom edge.
@@ -101,12 +102,22 @@ export function monthCalendar(env, page, el, f) {
     const x = f.x + (idx % 7) * (cellW + gap);
     const y = f.y + Math.floor(idx / 7) * (cellH + gap);
     const dow = new Date(year, month, d).getDay();
-    if (dow === 0 || dow === 6) { doc.setFillColor(colorOf(env, el.weekendFill ?? 'tab')); doc.roundedRect(x, y, cellW, cellH, r, r, 'F'); }
+    const holidays = holidaysOn(env, new Date(year, month, d));
+    const fill = holidays ? (el.holidayFill ?? 'highlight') : (dow === 0 || dow === 6) ? (el.weekendFill ?? 'tab') : null;
+    if (fill) { doc.setFillColor(colorOf(env, fill)); doc.roundedRect(x, y, cellW, cellH, r, r, 'F'); }
     doc.setDrawColor(colorOf(env, 'ink'));
     doc.setLineWidth(el.lineWidth ?? 0.7);
     doc.roundedRect(x, y, cellW, cellH, r, r);
     drawText(env, pad2(d), x + (el.numberX ?? 6), y + (el.numberBaseline ?? 13), el.numberSize ?? 9,
       { charSpace: el.numberCharSpace ?? 1 });
+    if (holidays) {
+      // Holiday names under the date, wrapped to the box; as many lines as fit (at most 4).
+      const size = el.holidaySize ?? 5.5, cs = el.holidayCharSpace ?? 0.5, lh = el.holidayLineHeight ?? 6.6;
+      const top = y + (el.numberBaseline ?? 13) + (el.holidayGap ?? 9);
+      const maxLines = Math.max(1, Math.min(el.holidayMaxLines ?? 4, Math.floor((y + cellH - 4 - top) / lh) + 1));
+      const lines = wrapText(env, pdfSafe(holidays.join(' · ')).toUpperCase(), size, cs, cellW - 2 * (el.numberX ?? 6), maxLines);
+      lines.forEach((line, i) => drawText(env, line, x + (el.numberX ?? 6), top + i * lh, size, { color: 'ink', charSpace: cs }));
+    }
     drawLink(env, x, y, cellW, cellH, env.plan.pageOf[dateKey(new Date(year, month, d))]);
   }
   return { bottom: f.y + rows * (cellH + gap) };
