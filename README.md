@@ -52,6 +52,18 @@ The generator's **Public Holidays** card marks a country's public holidays in th
 
 Holidays come from [Nager.Date](https://date.nager.at), a free, open-source service that web pages are allowed to read. Only the country and year are sent. They're looked up when you choose a country (and again if you change the year) and written into the PDF; the PDF never looks anything up. Only days off are kept: public and bank holidays, already moved to the day they're observed when they fall on a weekend (New Zealand's Mondayisation, for example). Observances, optional days and school-only days are left out.
 
+The **Region** list offers three kinds of choice:
+- **Nationwide holidays only.**
+- **Nationwide + one region.** Choose a region, such as Wellington or Western Australia.
+- **Nationwide + all regions.** Shows every holiday in the country, for a planner that's shared or used across regions. Each regional day says where it applies:
+  - "Labour Day (WA)" for one state.
+  - "Anzac Day (ACT, NSW, WA)" for a few.
+  - "Easter Sunday (not TAS)" when most regions have it.
+  - "Good Friday (10 states)" when the list would be long.
+  - No tag when the name already says where it applies, as with Wellington Anniversary Day.
+
+  Several regional days can fall on the same date (Australia has four on 9 March 2026). The day page lists them all. A calendar box shows as many as fit, then "…".
+
 New Zealand's regions have readable names, and Canterbury is split into North & Central and South Canterbury, because Nager.Date lists both anniversary days under one region code. If the lookup fails (for example, offline), the planner is still made without holidays and says why.
 
 ## Colour themes
@@ -84,7 +96,7 @@ The test suite builds a full year of planner with both the original single-file 
 
 `tests/themes.test.js` checks that Navy matches the original palette, every theme defines every role, contrast stays readable, and every colour drawn in a PDF comes from the chosen theme (including custom layouts).
 
-`tests/holidays.test.js` checks the holiday data with saved copies of real New Zealand and US responses (which days are kept, Mondayised dates, regions and split Canterbury, lookups and errors), and the drawing: the label sits between the title and the week strip and mirrors for left-handed users, the week-strip dot and calendar names land on the right days, long names fit their box in every font, and with no holidays every page draws exactly as before.
+`tests/holidays.test.js` checks the holiday data with saved copies of real New Zealand, Australian and US responses (which days are kept, Mondayised dates, regions and split Canterbury, how regional days are tagged for "all regions", lookups and errors), and the drawing: the label sits between the title and the week strip and mirrors for left-handed users, the week-strip dot and calendar names land on the right days, long names fit their box in every font, and with no holidays every page draws exactly as before.
 
 The cover title is the one place the renderer goes further than the original: a name too wide for the page wraps instead of running off the edge. The equivalence test compares the cover title on its own (same words, and identical whenever it fits on one line) and everything else exactly. `tests/cover.test.js` checks that short names are unchanged, long names wrap upwards inside the margins and stay centred in every font and page shape, a single very long word shrinks to fit, and an endless name stops at three lines with "…".
 

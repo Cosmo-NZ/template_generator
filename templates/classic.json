@@ -28,7 +28,7 @@
       { "type": "text", "frame": { "x": 36, "y": 60 }, "mirror": true,
         "text": "{weekday} {dd} | {month}", "size": 14.5, "charSpace": 1.8, "align": "left", "color": "ink" },
       { "type": "holidayLabel", "frame": { "x": 36, "y": 65.5, "h": 10 }, "mirror": true, "align": "left",
-        "fill": "highlight", "color": "ink", "size": 6, "charSpace": 1, "padX": 5, "radius": 2.5, "maxWidth": 300 },
+        "fill": "highlight", "color": "ink", "size": 6, "charSpace": 1, "padX": 5, "radius": 2.5, "maxWidth": 384 },
       { "type": "weekStrip", "frame": { "x": 36, "y": 80, "w": 262 }, "mirror": true,
         "cellWidth": 34, "cellHeight": 15, "gap": 4, "radius": 2.5, "lineWidth": 0.7, "linkHeight": 24,
         "numberSize": 8, "numberBaseline": 10.5, "numberCharSpace": 1.2,
