@@ -62,10 +62,16 @@ function describeFirstDifference(expected, actual) {
   return null;
 }
 
-// The one intentional change from the original: Navy's secondary text was darkened for contrast.
-// It's translated back before comparing, so everything else must still match exactly.
+// Two intentional changes from the original, set aside before comparing so everything else must
+// still match exactly:
+// - Navy's secondary text was darkened for contrast (translated back).
+// - A planner name too wide for the cover's margins now wraps onto more lines instead of running
+//   off the page (the cover title is compared on its own: same words, and on one line if it fits).
 const ORIGINAL_MUTED = '#6b7488', NAVY_MUTED = template.colors.muted;
 const asOriginal = pages => pages.map(p => p.map(s => s.split(NAVY_MUTED).join(ORIGINAL_MUTED)));
+const isCoverTitle = s => s.startsWith('text ') && / size=(30|[12]\d(\.\d+)?) /.test(s) && !/ size=11 /.test(s);
+const titleOf = pages => pages[0].filter(isCoverTitle).map(s => JSON.parse(s.slice(5, s.indexOf(' @'))));
+const withoutTitle = pages => pages.map((p, i) => (i === 0 ? p.filter(s => !isCoverTitle(s)) : p));
 
 for (const [name, overrides] of Object.entries(CASES)) {
   test(name, async t => {
@@ -76,7 +82,13 @@ for (const [name, overrides] of Object.entries(CASES)) {
     assert.notEqual(NAVY_MUTED, ORIGINAL_MUTED);
     assert.ok(rendered.pages.flat().some(s => s.includes(NAVY_MUTED)), 'the darker grey is used');
     assert.equal(rendered.pages.length, original.pages.length, 'page count differs');
-    const diff = describeFirstDifference(original.pages, asOriginal(rendered.pages));
+    if (options.cover) {
+      const [was, now] = [titleOf(original.pages), titleOf(rendered.pages)];
+      assert.equal(now.join(' '), was.join(' '), 'the cover shows the same name');
+      if (now.length > 1) t.diagnostic(`cover title wrapped onto ${now.length} lines`);
+      else assert.deepEqual(original.pages[0].filter(isCoverTitle), asOriginal(rendered.pages).at(0).filter(isCoverTitle));
+    }
+    const diff = describeFirstDifference(withoutTitle(original.pages), withoutTitle(asOriginal(rendered.pages)));
     assert.equal(diff, null, diff ? `Output differs at ${diff}` : '');
 
     const steps = original.pages.reduce((n, p) => n + p.length, 0);
