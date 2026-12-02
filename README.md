@@ -34,6 +34,18 @@ The generator's Layout menu then offers "My layout" alongside "Classic".
 - **Month tabs** can go along the top (the default), along the bottom, or down the left or right side. On the sides they become a column of tall tabs inside the page margin. When the tabs leave the top, the rest of the page moves up into the space; custom layouts follow automatically.
 - **Week number:** optionally shows "WEEK 07" beside the week arrows on Daily Plan and Notes pages. With a Monday start it uses ISO 8601 week numbers (so 1 January can be in week 52 or 53 of the previous year); with a Sunday start, week 1 is the week containing 1 January.
 
+## Public holidays
+
+The generator's **Public Holidays** card marks a country's public holidays in the planner. Choose a country (204 are available) and, where the country has regional holidays, a region; the status line says how many were found. Your choice is remembered in this browser.
+
+- **Day pages:** a tinted label with the holiday's name sits under the day's title (it moves to the right with the title for left-handed users).
+- **Week strip:** a dot under any holiday in the week, so you can see it coming.
+- **Month calendars:** holiday dates are tinted, with the name written in the box (wrapped, and shortened with "…" if it's very long).
+
+Holidays come from [Nager.Date](https://date.nager.at), a free, open-source service that web pages are allowed to read. Only the country and year are sent. They're looked up when you choose a country (and again if you change the year) and written into the PDF; the PDF never looks anything up. Only days off are kept: public and bank holidays, already moved to the day they're observed when they fall on a weekend (New Zealand's Mondayisation, for example). Observances, optional days and school-only days are left out.
+
+New Zealand's regions have readable names, and Canterbury is split into North & Central and South Canterbury, because Nager.Date lists both anniversary days under one region code. If the lookup fails (for example, offline), the planner is still made without holidays and says why.
+
 ## Colour themes
 
 Six themes, chosen in the generator's **Colour Theme** menu (the editor previews in the same theme):
@@ -64,6 +76,8 @@ The test suite builds a full year of planner with both the original single-file 
 
 `tests/themes.test.js` checks that Navy matches the original palette, every theme defines every role, contrast stays readable, and every colour drawn in a PDF comes from the chosen theme (including custom layouts).
 
+`tests/holidays.test.js` checks the holiday data with saved copies of real New Zealand and US responses (which days are kept, Mondayised dates, regions and split Canterbury, lookups and errors), and the drawing: the label sits between the title and the week strip and mirrors for left-handed users, the week-strip dot and calendar names land on the right days, long names fit their box in every font, and with no holidays every page draws exactly as before.
+
 `tests/navigation.test.js` checks each month-tab position (the tabs fill their own strip with nothing else in it, content keeps clear, links still go to the month pages), known week numbers, and that the week label never touches the day title in any font or hand.
 
 ## How it fits together
@@ -74,6 +88,7 @@ editor.html                Daily Plan layout editor
 styles/                    app.css (shared), editor.css
 src/core/                  no drawing here
   calendar.js              month/day names, date helpers
+  holidays.js              public holidays: lookup (Nager.Date), filtering, regions
   settings.js              page shapes, fonts, default options
   themes.js                colour themes and role names
   pagePlan.js              page order and numbers: cover, month calendars, day pages
@@ -148,14 +163,15 @@ Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}`, `{dd
 | `heading` | Label with a rule under it | `label`, `size`, `ruleOffset`, `ruleColor`, `ruleWidth` |
 | `monthTabs` | 12 month tabs linking to the month calendars (placed by the Month Tabs option) | `fill`, `activeFill`, `textColor`, `activeTextColor`, `labelSize`, `gap`, `sideWidth`, `sideInset` |
 | `navButtons` | ◀ ▶ buttons | `prev`, `next` (link targets), `buttonWidth`, `gap` |
-| `weekStrip` | The week's 7 days, linking to each | `cellWidth`, `cellHeight`, `gap` |
+| `weekStrip` | The week's 7 days, linking to each, with a dot under public holidays | `cellWidth`, `cellHeight`, `gap`, `holidayDotY`, `holidayDotRadius` |
+| `holidayLabel` | The day's public holiday names in a tinted label (nothing on other days) | `fill`, `color`, `size`, `padX`, `maxWidth`, `align` |
 | `pageToggle` | Daily Plan ⇄ Daily Notes button | `label`, `labelX`, `arrow`, `arrowX`, `target` |
 | `notesTabs` | Numbered tabs for each Daily Notes page | `align`, `tabWidth`, `tabHeight` |
 | `monthButtons` | 12 month buttons (the cover grid) | `columns`, `buttonWidth`, `buttonHeight`, `gapX`, `gapY` |
 | `taskList` | Checkbox rows down to the frame's bottom | `rowHeight`, `boxSize`, `lineInset` |
 | `schedule` | Timed rows for the chosen hours | `labelSize`, `halfLineInset`, `guides`, `dash` |
 | `ruledLines` | Writing lines down to the frame's bottom | `spacing`, `color`, `lineWidth` |
-| `monthCalendar` | Month grid, each date linking to its day | `gap`, `cellHeight`, `scaleWithPage`, `weekendFill` |
+| `monthCalendar` | Month grid, each date linking to its day; public holidays tinted and named | `gap`, `cellHeight`, `scaleWithPage`, `weekendFill`, `holidayFill`, `holidaySize`, `holidayMaxLines` |
 | `grid` | A layout grid of content blocks (what the editor edits) | `columns`, `rows`, `gap`, `rowGap`, `blocks` |
 
 Link targets for `navButtons` and `pageToggle`: `prevWeek`, `nextWeek`, `prevMonth`, `nextMonth`, `plan`, `notes`, `cover`.

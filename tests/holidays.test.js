@@ -77,3 +77,87 @@ test('looking holidays up: errors are explained, and results are reused', async 
   // A failed lookup isn't remembered, so it can be tried again.
   assert.equal((await fetchHolidays('AU', 2031, ok)).length, 23);
 });
+
+// ---------- drawing ----------
+
+import { jsPDF } from 'jspdf';
+import { makeRecordingJsPDF } from './helpers/recorder.js';
+import { buildPlanner } from '../src/render/buildPlanner.js';
+import { FONTS, normalizeOptions } from '../src/core/settings.js';
+import { pdfSafe } from '../src/render/draw.js';
+
+const root = new URL('../', import.meta.url);
+const classic = JSON.parse(readFileSync(new URL('templates/classic.json', root), 'utf8'));
+const fontData = key => readFileSync(new URL(`assets/fonts/pdf/${FONTS[key].file}`, root)).toString('base64');
+
+async function record(holidays, overrides = {}) {
+  const options = normalizeOptions({ notesPages: 1, cover: false, ...overrides });
+  const rec = makeRecordingJsPDF(jsPDF);
+  await buildPlanner({ jsPDF: rec.RecordingJsPDF, template: classic, options, fontData: fontData(options.font), holidays });
+  return { doc: rec.docs[0], real: rec.docs[0].real };
+}
+const num = s => s.match(/-?[\d.]+/g).map(Number);
+// Pages (no cover, 1 notes page): each month's calendar, then plan + notes for each day.
+const planPageOf = (month, day) => { let p = 0; for (let m = 0; m < month; m++) p += 1 + 2 * new Date(2026, m + 1, 0).getDate(); return p + 1 + 2 * (day - 1); };
+
+test('drawing: day label (A), week-strip dot (C) and calendar names (D)', async () => {
+  const wellington = holidaysByDate(nz, 'NZ-WGN');
+  const { doc } = await record(wellington);
+  const waitangi = doc.pages[planPageOf(1, 6)];
+  const label = waitangi.find(s => s.startsWith('text "WAITANGI DAY"'));
+  assert.ok(label, 'the label names the holiday');
+  const [lx, ly] = num(label.split('@')[1]);
+  const pill = waitangi.find(s => s.startsWith('roundedRect') && s.includes('fill=#c7d9ee') && Math.abs(num(s.split(' ')[1])[0] - 36) < 1e-6);
+  const [px, py, pw, ph] = num(pill.split(' ')[1]);
+  assert.ok(py > 60 && py + ph < 80, 'the label sits between the title and the week strip');
+  assert.ok(lx > px && ly < py + ph, 'text inside its tint');
+  assert.equal(doc.pages[planPageOf(1, 5)].some(s => s.startsWith('text "WAITANGI')), false, 'no label on other days');
+  assert.ok(!doc.pages[planPageOf(1, 5)].some(s => /^roundedRect [\d.]+,65\.5/.test(s)), 'no empty tint either');
+
+  // C: the week strip on Thursday 5 February marks Friday 6 February (and only that day).
+  const dots = doc.pages[planPageOf(1, 5)].filter(s => s.startsWith('circle '));
+  assert.equal(dots.length, 1);
+  assert.deepEqual(num(dots[0].split(' ')[1]).slice(0, 2), [36 + 4 * 38 + 17, 107], 'under Friday’s day name');
+  assert.equal(doc.pages[planPageOf(1, 12)].filter(s => s.startsWith('circle ')).length, 0, 'none in a week without holidays');
+
+  // D: February's calendar names Waitangi Day in its tinted box; Nelson's anniversary is another region's.
+  const feb = doc.pages[planPageOf(1, 1) - 1];
+  assert.ok(feb.some(s => s.startsWith('text "WAITANGI DAY"') && /size=5\.5 /.test(s)), 'name in the box');
+  const tinted = feb.filter(s => s.startsWith('roundedRect') && s.includes('style=F fill=#c7d9ee') && num(s.split(' ')[1])[1] >= 104);
+  assert.equal(tinted.length, 1, 'one tinted date (besides February’s month tab)');
+  assert.ok(!feb.some(s => s.startsWith('text "NELSON')), 'another region’s day is left out');
+  const jan = doc.pages[0];
+  assert.ok(jan.some(s => s.startsWith('text "WELLINGTON"')), 'this region’s day is shown');
+});
+
+test('drawing: long names fit their box, left-handed labels mirror, and nothing changes without holidays', async () => {
+  const long = { '2026-03-03': ['Canterbury (North & Central) Anniversary Day', 'Another Very Long Holiday Name Here'] };
+  for (const font of Object.keys(FONTS)) {
+    const { doc, real } = await record(long, { font });
+    const march = doc.pages[planPageOf(2, 1) - 1];
+    const cellW = (468 - 24) / 7;
+    const lines = march.filter(s => /size=5\.5 /.test(s) && s.startsWith('text '));
+    assert.ok(lines.length >= 2 && lines.length <= 4, `${font}: 2–4 lines (${lines.length})`);
+    real.setFont(FONTS[font].name, 'bold'); real.setFontSize(5.5);
+    for (const l of lines) {
+      const str = JSON.parse(l.slice(5, l.indexOf(' @')));
+      assert.ok(real.getTextWidth(str) + 0.5 * (str.length - 1) <= cellW - 12 + 1e-6, `${font}: “${str}” fits`);
+    }
+    assert.ok(lines.at(-1).includes('…'), 'cut short with an ellipsis');
+  }
+
+  const { doc } = await record({ '2026-02-06': ['Waitangi Day'] }, { leftHanded: true });
+  const pill = doc.pages[planPageOf(1, 6)].find(s => s.startsWith('roundedRect') && s.includes('fill=#c7d9ee') && /,65\.5,/.test(s));
+  const [x, , w] = num(pill.split(' ')[1]);
+  assert.ok(Math.abs(x + w - 504) < 1e-6, 'left-handed: lined up with the right-aligned title');
+
+  const plain = await record({});
+  const none = await record(undefined);
+  assert.deepEqual(plain.doc.pages, none.doc.pages, 'no holidays draws the same as before');
+});
+
+test('names are made safe for the embedded fonts', () => {
+  assert.equal(pdfSafe('Matariki'), 'Matariki');
+  assert.equal(pdfSafe('Manawatū Day'), 'Manawatu Day', 'letters outside the fonts lose their accents');
+  assert.equal(pdfSafe('Fête · King’s Birthday…'), 'Fête · King’s Birthday…', 'Latin-1 and common punctuation are kept');
+});

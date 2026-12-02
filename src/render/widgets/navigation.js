@@ -3,6 +3,7 @@
 import { MONTHS_ABBR, DAYS_ABBR, dateKey, startOfWeek, pad2 } from '../../core/calendar.js';
 import { colorOf, drawText, drawTriangle, drawLink, flipAlign } from '../draw.js';
 import { resolveTarget } from '../targets.js';
+import { holidaysOn } from './holidays.js';
 
 /** The page's month: a calendar page's own month, or a day page's month. */
 const currentMonth = page => (page.date ? page.date.getMonth() : page.month);
@@ -64,9 +65,9 @@ export function navButtons(env, page, el, f) {
 
 /**
  * The seven days of the current week, each linking to its Daily Plan page. Today is
- * highlighted; days outside the current month are greyed out.
+ * highlighted; days outside the current month are greyed out; public holidays get a dot below.
  * Props: cellWidth, cellHeight, gap, radius, lineWidth, linkHeight, numberSize, numberBaseline,
- * numberCharSpace, daySize, dayBaseline, dayCharSpace.
+ * numberCharSpace, daySize, dayBaseline, dayCharSpace, holidayDotY, holidayDotRadius.
  */
 export function weekStrip(env, page, el, f) {
   const { doc } = env;
@@ -86,6 +87,10 @@ export function weekStrip(env, page, el, f) {
       { color: inMonth ? 'ink' : 'faint', align: 'center', charSpace: el.numberCharSpace ?? 1.2 });
     drawText(env, DAYS_ABBR[d.getDay()], x + cw / 2, f.y + (el.dayBaseline ?? 22.5), el.daySize ?? 5.5,
       { color: inMonth ? 'muted' : 'faint', align: 'center', charSpace: el.dayCharSpace ?? 0.8 });
+    if (holidaysOn(env, d)) {
+      doc.setFillColor(colorOf(env, inMonth ? 'ink' : 'faint'));
+      doc.circle(x + cw / 2, f.y + (el.holidayDotY ?? 27), el.holidayDotRadius ?? 1.3, 'F');
+    }
     drawLink(env, x, f.y, cw, el.linkHeight ?? 24, env.plan.pageOf[dateKey(d)]);
   }
 }
