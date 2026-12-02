@@ -18,11 +18,12 @@ export function pageSize(template, pageShape) {
  * @param {object}   args.template    parsed template JSON
  * @param {object}   args.options     user options (see DEFAULT_OPTIONS)
  * @param {string}   args.fontData    the chosen font's TTF as base64
+ * @param {object}   [args.holidays]  public holidays by date, { 'YYYY-MM-DD': [names] } (see core/holidays.js)
  * @param {Function} [args.onProgress] called with a fraction from 0 to 1
  * @param {boolean}  [args.compress=true]
  * @returns {Promise<object>} the jsPDF document
  */
-export async function buildPlanner({ jsPDF, template: baseTemplate, options, fontData, onProgress, compress = true }) {
+export async function buildPlanner({ jsPDF, template: baseTemplate, options, fontData, holidays = {}, onProgress, compress = true }) {
   const o = normalizeOptions(options);
   const template = applyTheme(baseTemplate, o.theme);
   const { width: PW, height: PH } = pageSize(template, o.pageShape);
@@ -41,7 +42,7 @@ export async function buildPlanner({ jsPDF, template: baseTemplate, options, fon
   }
 
   const plan = planPages(o);
-  const env = { doc, template, options: o, plan, pageWidth: PW, pageHeight: PH, fontName };
+  const env = { doc, template, options: o, plan, pageWidth: PW, pageHeight: PH, fontName, holidays };
   const total = plan.pages.length;
   for (let i = 0; i < total; i++) {
     if (i > 0) doc.addPage([PW, PH]);

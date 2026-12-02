@@ -124,6 +124,25 @@
     </div>
 
     <div class="card">
+      <h2>Public Holidays</h2>
+      <div class="accent"></div>
+      <p class="desc">Mark a country’s public holidays in the planner. They’re looked up online from
+        <a href="https://date.nager.at" target="_blank" rel="noopener">Nager.Date</a> (only the country and year are sent)
+        and built into the PDF.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="holidayCountry">Country</label>
+          <select id="holidayCountry"><option value="">None</option></select>
+        </div>
+        <div class="field" id="holidayRegionField" hidden>
+          <label for="holidayRegion">Region</label>
+          <select id="holidayRegion"></select>
+        </div>
+      </div>
+      <p class="field-hint" id="holidayStatus" role="status"></p>
+    </div>
+
+    <div class="card">
       <div class="generate-bar">
         <button class="generate" id="generateBtn">GENERATE PDF</button>
         <span id="pageEstimate"></span>

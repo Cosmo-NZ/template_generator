@@ -9,6 +9,7 @@ import { fontBase64, ensureWebFont } from './fonts.js';
 import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice } from './storage.js';
 import { THEMES } from '../core/themes.js';
 import { rebaseLayout } from '../core/gridModel.js';
+import { setupHolidayPicker } from './holidayPicker.js';
 
 const TEMPLATE_URL = 'templates/classic.json';
 const PAGE_LABELS = { cover: 'Cover', month: 'Month calendar', dayPlan: 'Daily Plan', dayNotes: 'Daily Notes' };
@@ -17,6 +18,7 @@ const $ = id => document.getElementById(id);
 let classicTemplate = null;
 let customTemplate = null;          // the layout saved by the editor, if any
 let previewType = 'dayPlan';
+let holidays = null;                // the Public Holidays settings (see holidayPicker.js)
 
 /** The saved custom layout rebuilt on the current Classic template (see rebaseLayout), or null. */
 function loadLayout() {
@@ -122,6 +124,7 @@ async function refresh() {
   const o = readOptions();
   const template = currentTemplate();
   const shape = PAGE_SHAPES[o.pageShape];
+  holidays.setYear(o.year);                          // look up the new year's holidays if it changed
   showThemeSwatches(o.theme);
   $('pageShapeHint').textContent = `${shape.desc} Pages are ${template.page.width} × ${Math.round(shape.height)} pt ` +
     `(${ptToIn(template.page.width)} × ${ptToIn(shape.height)} in).`;
@@ -136,7 +139,7 @@ async function refresh() {
   const token = ++previewToken;
   try { await ensureWebFont(o.font); } catch (e) { /* draw with the fallback font */ }
   if (token !== previewToken) return;                // a newer change has already redrawn
-  const page = renderPreview($('previewCanvas'), { template, options: o, pageType: previewType });
+  const page = renderPreview($('previewCanvas'), { template, options: o, pageType: previewType, holidays: holidays.byDate() });
   $('pvCaption').textContent = [PAGE_LABELS[page.type], THEMES[o.theme].label, shape.short, o.leftHanded ? 'Left handed' : 'Right handed',
     (o.weekStart === 1 ? 'Monday' : 'Sunday') + ' start', o.year].join(' · ');
 }
@@ -152,8 +155,9 @@ async function generate() {
   fill.style.width = '0%';
   label.textContent = 'Building pages…';
   try {
+    const hol = await holidays.ready(o.year);         // finish any holiday lookup still under way
     const doc = await buildPlanner({
-      jsPDF: window.jspdf.jsPDF, template: currentTemplate(), options: o, fontData: await fontBase64(o.font),
+      jsPDF: window.jspdf.jsPDF, template: currentTemplate(), options: o, fontData: await fontBase64(o.font), holidays: hol.byDate,
       onProgress: p => { fill.style.width = Math.round(p * 96) + '%'; label.textContent = `Building pages… ${Math.round(p * 100)}%`; }
     });
     label.textContent = 'Saving PDF…';
@@ -161,7 +165,8 @@ async function generate() {
     await new Promise(r => setTimeout(r, 30));
     const safe = o.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'planner';
     doc.save(`${safe}-${o.year}-daily-planner.pdf`);
-    label.textContent = `Done — ${doc.internal.getNumberOfPages().toLocaleString()} pages generated.`;
+    label.textContent = `Done — ${doc.internal.getNumberOfPages().toLocaleString()} pages generated.` +
+      (hol.error ? ` Public holidays couldn’t be looked up (${hol.error}), so they aren’t marked.` : '');
   } catch (err) {
     label.classList.add('error');
     label.textContent = 'Something went wrong: ' + err.message;
@@ -186,6 +191,9 @@ async function start() {
     return;
   }
   fillForm(DEFAULT_OPTIONS);
+  holidays = setupHolidayPicker({
+    country: $('holidayCountry'), region: $('holidayRegion'), regionField: $('holidayRegionField'), status: $('holidayStatus')
+  }, () => refresh());
   customTemplate = loadLayout();
   updateLayoutChoice({ preferCustom: true });
   // Pick up layout changes saved by the editor in another tab.
