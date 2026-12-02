@@ -58,6 +58,13 @@ const SPLIT_REGIONS = {
   ]
 };
 
+// Other names a region's holidays go by, so a name like "Westland Anniversary Day" is known to
+// say where it applies.
+const REGION_ALIASES = { 'NZ-WTC': ['Westland'] };
+
+/** The region choice that shows every holiday in the country, each regional one tagged with where it applies. */
+export const ALL_REGIONS = '*';
+
 /** Readable name for a region code, e.g. "NZ-WGN" → "Wellington". */
 export function regionName(code) {
   const [country, sub] = code.split('-');
@@ -92,11 +99,59 @@ export function regionChoices(holidays) {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
+const shortCode = code => code.split('-').slice(1).join('-') || code;
+
+// What a country calls its regions, for counts like "10 states".
+const REGION_NOUNS = { AU: 'states', US: 'states', DE: 'states', CA: 'provinces', GB: 'nations' };
+
+// For comparing names: lower case, curly apostrophes made straight.
+const plain = s => s.toLowerCase().replace(/[‘’]/g, "'");
+
 /**
- * The holidays that apply to one region (or, with no region, only the nationwide ones),
- * keyed by date: { 'YYYY-MM-DD': ['Waitangi Day'] }.
+ * Where a regional holiday applies, for "Nationwide + all regions": "" when its name already
+ * says (Wellington Anniversary Day), else short region codes ("WA", "NSW, ACT, WA"). When a day
+ * applies to most regions, the ones that miss out are listed instead ("not TAS"); when the list
+ * would still be long, just how many ("10 states").
+ */
+export function regionTag(name, regions, allCodes) {
+  const says = regions.some(code => [regionName(code), ...(REGION_ALIASES[code] || [])]
+    .some(n => plain(name).includes(plain(n))));
+  const missing = allCodes.filter(c => !regions.includes(c));
+  if (says || !missing.length) return '';
+  if (missing.length < regions.length && missing.length <= 3) return 'not ' + missing.map(shortCode).join(', ');
+  if (regions.length <= 4) return regions.map(shortCode).sort().join(', ');
+  return `${regions.length} ${REGION_NOUNS[regions[0].split('-')[0]] || 'regions'}`;
+}
+
+/** Every holiday, with regional ones named with where they apply: "Labour Day (WA)". */
+function allRegionsByDate(holidays) {
+  const allCodes = [...new Set(holidays.flatMap(h => h.regions || []))].sort();
+  // The same day under one name can be listed more than once for different regions (Australia's
+  // Anzac Day): put them together first.
+  const merged = new Map();
+  for (const h of holidays) {
+    const key = h.date + '|' + h.name;
+    const m = merged.get(key);
+    if (!m) merged.set(key, { ...h, regions: h.regions && h.regions.slice() });
+    else if (m.regions) m.regions = h.regions ? [...new Set([...m.regions, ...h.regions])] : null;
+  }
+  const out = {};
+  for (const h of merged.values()) {
+    const tag = h.regions ? regionTag(h.name, h.regions, allCodes) : '';
+    const label = tag ? `${h.name} (${tag})` : h.name;
+    // Nationwide days come first on a date.
+    const list = (out[h.date] = out[h.date] || []);
+    h.regions ? list.push(label) : list.unshift(label);
+  }
+  return out;
+}
+
+/**
+ * The holidays that apply to one region (or, with no region, only the nationwide ones; with
+ * ALL_REGIONS, all of them), keyed by date: { 'YYYY-MM-DD': ['Waitangi Day'] }.
  */
 export function holidaysByDate(holidays, region = '') {
+  if (region === ALL_REGIONS) return allRegionsByDate(holidays);
   const [code] = region.split(':');
   const split = (SPLIT_REGIONS[code] || []).find(r => r.value === region);
   const out = {};

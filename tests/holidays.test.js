@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  normalizeHolidays, regionChoices, holidaysByDate, holidayKey, regionName, countryName, fetchHolidays, fetchCountries
+  normalizeHolidays, regionChoices, holidaysByDate, holidayKey, regionName, countryName, fetchHolidays, fetchCountries,
+  ALL_REGIONS, regionTag
 } from '../src/core/holidays.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8'));
@@ -49,6 +50,33 @@ test('Canterbury is split: each part gets only its own anniversary day', () => {
   const north = holidaysByDate(nz, 'NZ-CAN'), south = holidaysByDate(nz, 'NZ-CAN:south');
   assert.ok(north['2026-11-13'] && !north['2026-09-28'], 'North & Central: show day, not Dominion Day');
   assert.ok(south['2026-09-28'] && !south['2026-11-13'], 'South Canterbury: Dominion Day only');
+});
+
+test('nationwide + all regions: every holiday, each regional one marked with where it applies', () => {
+  const au = normalizeHolidays(fixture('holidays-au-2026.json'));
+  const all = holidaysByDate(au, ALL_REGIONS);
+  assert.deepEqual(all['2026-03-02'], ['Labour Day (WA)'], 'one state: its code');
+  assert.deepEqual(all['2026-03-09'], ['Canberra Day (ACT)', 'Adelaide Cup Day (SA)', 'Eight Hours Day (TAS)', 'Labour Day (VIC)'],
+    'several regional days on one date are all kept');
+  assert.deepEqual(all['2026-04-05'], ['Easter Sunday (not TAS)'], 'most states: the ones that miss out');
+  assert.deepEqual(all['2026-04-25'], ['Anzac Day (not ACT, NSW, WA)'], 'entries split by region are put back together');
+  assert.deepEqual(all['2026-04-27'], ['Anzac Day (ACT, NSW, WA)'], 'and the observed Monday is separate');
+  assert.deepEqual(all['2026-06-01'], ['Reconciliation Day (ACT)', 'Western Australia Day'], 'a name that says where needs no tag');
+  assert.deepEqual(all['2026-01-26'], ['Australia Day'], 'nationwide days are untagged');
+
+  const nzAll = holidaysByDate(nz, ALL_REGIONS);
+  assert.equal(Object.keys(nzAll).length, 22, 'every date with a holiday, nationwide or regional');
+  for (const names of Object.values(nzAll)) assert.ok(names.every(n => !/\)$/.test(n) || n.includes('(South)')), 'NZ anniversary days already say where: ' + names);
+  assert.deepEqual(nzAll['2026-11-30'], ['Chatham Islands Anniversary Day', 'Westland Anniversary Day'], 'Westland is the West Coast');
+  assert.ok(nzAll['2026-09-28'] && nzAll['2026-11-13'], 'both Canterbury days');
+
+  const usAll = holidaysByDate(us, ALL_REGIONS);
+  assert.deepEqual(usAll['2026-04-03'], ['Good Friday (10 states)'], 'long lists become a count');
+  assert.equal(usAll['2026-10-12'][0], 'Columbus Day', 'nationwide names come first on a date');
+
+  // A single region is unchanged: no tags.
+  assert.deepEqual(holidaysByDate(au, 'AU-WA')['2026-03-02'], ['Labour Day']);
+  assert.equal(regionTag('Labour Day', ['AU-WA', 'AU-VIC'], ['AU-VIC', 'AU-WA']), '', 'a day everywhere needs no tag');
 });
 
 test('names, keys and dates', () => {

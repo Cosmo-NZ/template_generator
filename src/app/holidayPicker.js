@@ -1,7 +1,7 @@
 // The generator's Public Holidays settings: choose a country (and region), look its holidays up
 // for the planner's year, and keep the choice in this browser.
 
-import { fetchCountries, fetchHolidays, regionChoices, holidaysByDate, countryName } from '../core/holidays.js';
+import { fetchCountries, fetchHolidays, regionChoices, holidaysByDate, countryName, ALL_REGIONS } from '../core/holidays.js';
 
 const KEY = 'plannerTemplate.holidays';
 const loadChoice = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
@@ -35,6 +35,11 @@ export function setupHolidayPicker({ country, region, regionField, status }, onC
     if (error) { status.textContent = `Couldn’t look up holidays: ${error}. The planner will be made without them.`; return; }
     const national = countNames(holidaysByDate(list, ''));
     const regional = countNames(holidaysByDate(list, choice.region)) - national;
+    if (choice.region === ALL_REGIONS) {
+      status.textContent = `${countryName(choice.country)}, ${year}: ${plural(national, 'nationwide holiday')}, ` +
+        `plus ${regional} regional, each marked with where it applies.`;
+      return;
+    }
     const where = choice.region ? region.selectedOptions[0]?.textContent : '';
     status.textContent = `${countryName(choice.country)}, ${year}: ${plural(national, 'nationwide holiday')}` +
       (where ? `, plus ${regional} for ${where}.` : '.') +
@@ -45,8 +50,12 @@ export function setupHolidayPicker({ country, region, regionField, status }, onC
     const choices = regionChoices(list);
     region.replaceChildren();
     addOption(region, '', 'Nationwide holidays only');
-    for (const r of choices) addOption(region, r.value, r.label);
-    if (!choices.some(r => r.value === choice.region)) choice.region = '';
+    addOption(region, ALL_REGIONS, 'Nationwide + all regions');
+    const one = document.createElement('optgroup');
+    one.label = 'Nationwide + one region';
+    region.appendChild(one);
+    for (const r of choices) addOption(one, r.value, r.label);
+    if (choice.region !== ALL_REGIONS && !choices.some(r => r.value === choice.region)) choice.region = '';
     region.value = choice.region;
     regionField.hidden = !choices.length;
   }
