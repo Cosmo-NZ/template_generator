@@ -6,7 +6,9 @@ It ships one template, `templates/classic.json`, which reproduces the original D
 
 ## Running it
 
-It's a static site with no build step. Serve the folder over HTTP (browsers won't load ES modules from `file://`):
+Open the live version at https://cosmo-nz.github.io/template_generator/. Nothing to install: it runs in your browser, and your settings and custom layout stay in that browser.
+
+To run it yourself, it's a static site with no build step. Serve the folder over HTTP (browsers won't load ES modules from `file://`):
 
 ```bash
 python3 scripts/serve.py
