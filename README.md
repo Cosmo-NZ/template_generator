@@ -16,7 +16,7 @@ This is a small wrapper around Python's built-in server that tells the browser t
 
 Then open http://localhost:5507/.
 
-Everything you set in the generator is remembered in this browser as you go: the name, year, week start, font, theme, schedule, notes pages, cover, layout, file name, holidays and which page is previewed. So nothing is lost when you pop over to the layout editor and back, or close the page.
+Everything you set in the generator is remembered in this browser as you go: the name, year, week start, font, theme, schedule, notes pages, cover, layout, file name, holidays and which page is previewed. So nothing is lost when you pop over to the layout editor and back, or close the page. **Reset settings to defaults**, under the Generate PDF card, starts afresh and offers **Undo** until you change something. It doesn't touch your saved custom layout.
 
 ## Saving the PDF
 

@@ -93,6 +93,32 @@ export function loadGeneratorSettings() {
   }
 }
 
+// Everything "Reset settings to defaults" clears. The saved custom layout isn't one of them:
+// it's your own work, kept until you reset it in the editor.
+const RESETTABLE_KEYS = [SETTINGS_KEY, VIEW_KEY, THEME_KEY, 'plannerTemplate.holidays'];
+
+/**
+ * Forget the saved settings so the generator starts from its defaults.
+ * @returns {object} what was saved before, for restoreSettings (undo)
+ */
+export function resetSettings() {
+  const before = {};
+  try {
+    for (const k of RESETTABLE_KEYS) { before[k] = localStorage.getItem(k); localStorage.removeItem(k); }
+  } catch (e) { /* storage unavailable: nothing was saved anyway */ }
+  return before;
+}
+
+/** Put back settings returned by resetSettings. */
+export function restoreSettings(before) {
+  try {
+    for (const k of RESETTABLE_KEYS) {
+      if (!(k in before)) continue;
+      if (before[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, before[k]);
+    }
+  } catch (e) { /* not essential */ }
+}
+
 export function saveGeneratorSettings(settings) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(Object.fromEntries(SETTINGS_FIELDS.filter(k => k in settings).map(k => [k, settings[k]]))));
