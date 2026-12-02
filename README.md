@@ -16,6 +16,8 @@ This is a small wrapper around Python's built-in server that tells the browser t
 
 Then open http://localhost:5507/.
 
+Everything you set in the generator is remembered in this browser as you go: the name, year, week start, font, theme, schedule, notes pages, cover, layout, file name, holidays and which page is previewed. So nothing is lost when you pop over to the layout editor and back, or close the page.
+
 ## Saving the PDF
 
 The **File name** box above Generate PDF suggests a name from the planner's name and year (for example `Planner-Name-Here-2026-daily-planner`) and follows them until you type your own. Clear the box to go back to the suggestion.
