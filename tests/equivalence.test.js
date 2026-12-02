@@ -1,5 +1,7 @@
 // Proves the template renderer reproduces the original planner exactly, apart from one deliberate
 // change: Navy's secondary text is darker, for contrast.
+// The reference copy is kept in step with later Daily_Planner layout fixes that both apply
+// (task boxes centred in their rows, December 2026).
 //
 // For each settings combination, builds a full year with both the original code
 // (tests/reference/planner-v1.html) and the template renderer (templates/classic.json), records

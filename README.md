@@ -192,7 +192,7 @@ Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}`, `{dd
 | `pageToggle` | Daily Plan ⇄ Daily Notes button | `label`, `labelX`, `arrow`, `arrowX`, `target` |
 | `notesTabs` | Numbered tabs for each Daily Notes page | `align`, `tabWidth`, `tabHeight` |
 | `monthButtons` | 12 month buttons (the cover grid) | `columns`, `buttonWidth`, `buttonHeight`, `gapX`, `gapY` |
-| `taskList` | Checkbox rows down to the frame's bottom | `rowHeight`, `boxSize`, `lineInset` |
+| `taskList` | Checkbox rows down to the frame's bottom, each box centred in its row | `rowHeight`, `boxSize`, `lineInset` |
 | `schedule` | Timed rows for the chosen hours | `labelSize`, `halfLineInset`, `guides`, `dash` |
 | `ruledLines` | Writing lines down to the frame's bottom | `spacing`, `color`, `lineWidth` |
 | `monthCalendar` | Month grid, each date linking to its day; public holidays tinted and named | `gap`, `cellHeight`, `scaleWithPage`, `weekendFill`, `holidayFill`, `holidaySize`, `holidayMaxLines` |
