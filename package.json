@@ -2,6 +2,7 @@
   "name": "template-generator",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Data-driven, hyperlinked PDF planner generator: page layouts live in JSON templates.",
   "type": "module",
   "scripts": {

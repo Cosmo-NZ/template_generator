@@ -222,3 +222,17 @@ Each block has `kind`, `col`, `row`, `colSpan`, `rowSpan` (in cells, counting fr
 Defaults, palette sizes and minimum sizes for each kind are in `src/core/blocks.js`.
 
 Each widget's full list of settings and their defaults is documented at the top of its function in `src/render/widgets/`.
+
+## Licence
+
+The generator's own code is released under the [MIT licence](LICENSE). The jsPDF library and the fonts it bundles keep their own licences, listed below.
+
+## Credits
+
+- [jsPDF](https://github.com/parallax/jsPDF) (MIT licence), in `vendor/`
+- Fonts in `assets/fonts/`, all under the SIL Open Font License 1.1:
+  - PT Sans and PT Serif by ParaType
+  - Inter by Rasmus Andersson
+  - Atkinson Hyperlegible by the Braille Institute
+  - Bitter by Huerta Tipográfica
+- Public holiday data from [Nager.Date](https://date.nager.at). Saved copies of a few of its responses are used as test fixtures.
