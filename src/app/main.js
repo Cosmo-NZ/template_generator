@@ -7,7 +7,7 @@ import { buildPlanner } from '../render/buildPlanner.js';
 import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
 import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice, loadViewChoices, saveViewChoices,
-  loadGeneratorSettings, saveGeneratorSettings } from './storage.js';
+  loadGeneratorSettings, saveGeneratorSettings, resetSettings, restoreSettings } from './storage.js';
 import { THEMES } from '../core/themes.js';
 import { rebaseLayout } from '../core/gridModel.js';
 import { setupHolidayPicker } from './holidayPicker.js';
@@ -125,6 +125,35 @@ function saveSettings(o = readOptions()) {
     ...o, layout: $('layoutChoice').value, previewType,
     fileName: fileNameEdited ? $('fileName').value : ''
   });
+}
+
+// ---------- reset ----------
+
+// Undo for "Reset settings to defaults" lasts until the page is reloaded or something is changed.
+const UNDO_KEY = 'plannerTemplate.resetUndo';
+
+function setupReset() {
+  const status = $('resetStatus');
+  $('resetSettings').addEventListener('click', () => {
+    const before = resetSettings();
+    try { sessionStorage.setItem(UNDO_KEY, JSON.stringify(before)); } catch (e) { /* no undo, still reset */ }
+    location.reload();
+  });
+
+  let before = null;
+  try {
+    before = JSON.parse(sessionStorage.getItem(UNDO_KEY) || 'null');
+    sessionStorage.removeItem(UNDO_KEY);
+  } catch (e) { /* nothing to undo */ }
+  if (!before) return;
+  const undo = document.createElement('button');
+  undo.type = 'button';
+  undo.className = 'link-btn';
+  undo.textContent = 'Undo';
+  undo.addEventListener('click', () => { restoreSettings(before); location.reload(); });
+  status.replaceChildren(loadCustomTemplate() ? 'Settings reset. Your saved layout is kept.' : 'Settings reset.', ' ', undo);
+  // Once something is changed, undoing would throw that away too, so the offer goes.
+  $('resetSettings').closest('.settings').addEventListener('change', () => status.replaceChildren(), { once: true });
 }
 
 // ---------- live updates ----------
@@ -249,6 +278,7 @@ async function start() {
   }
   // Everything as last left: the form as saved here, with page shape, hand, tabs and week
   // number as last chosen here or in the layout editor.
+  setupReset();
   const saved = loadGeneratorSettings();
   fillForm(normalizeOptions({ ...DEFAULT_OPTIONS, ...saved, ...loadViewChoices() }));
   if (PAGE_LABELS[saved.previewType]) previewType = saved.previewType;

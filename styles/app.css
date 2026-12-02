@@ -119,6 +119,15 @@ button.generate:hover { background: var(--navy-soft); }
 button.generate:disabled { background: var(--text-muted); cursor: wait; }
 #pageEstimate { font-size: 13px; color: var(--text-muted); }
 
+.reset-line { font-size: 13px; color: var(--text-muted); padding: 0 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.link-btn {
+  font: inherit; color: var(--text-muted); background: none; border: none; padding: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.link-btn:hover { color: var(--navy); }
+.link-btn:focus-visible { outline: 2px solid var(--pastel-blue-deep); outline-offset: 2px; border-radius: 2px; }
+#resetStatus .link-btn { color: var(--navy); font-weight: 700; }
+
 .progress-wrap { margin-top: 14px; display: none; }
 .progress-track { height: 8px; background: var(--pastel-grey); border-radius: 4px; overflow: hidden; }
 .progress-fill { height: 100%; width: 0%; background: var(--pastel-blue-deep); border-radius: 4px; transition: width 0.1s; }
