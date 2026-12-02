@@ -124,6 +124,14 @@
     </div>
 
     <div class="card">
+      <div class="field">
+        <label for="fileName">File name</label>
+        <div class="file-name">
+          <input type="text" id="fileName" spellcheck="false" autocomplete="off" aria-describedby="saveHint">
+          <span aria-hidden="true">.pdf</span>
+        </div>
+        <p class="field-hint" id="saveHint"></p>
+      </div>
       <div class="generate-bar">
         <button class="generate" id="generateBtn">GENERATE PDF</button>
         <span id="pageEstimate"></span>
