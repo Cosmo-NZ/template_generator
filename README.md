@@ -16,6 +16,13 @@ This is a small wrapper around Python's built-in server that tells the browser t
 
 Then open http://localhost:5507/.
 
+## Saving the PDF
+
+The **File name** box above Generate PDF suggests a name from the planner's name and year (for example `Planner-Name-Here-2026-daily-planner`) and follows them until you type your own. Clear the box to go back to the suggestion.
+
+- **Chrome, Edge and other Chromium browsers:** Generate PDF first opens your system's Save dialog, where you choose the folder and can change the name again. The planner is built after you choose, and cancelling the dialog builds nothing.
+- **Safari and Firefox** don't let web pages open a Save dialog, so the PDF downloads under your chosen name to the browser's downloads folder. To choose a folder each time, turn on "Ask where to save each file" (or the equivalent) in the browser's settings.
+
 ## Layout editor
 
 `editor.html` (the generator's **Edit layout** button, next to the Layout menu) lets you design the Daily Plan page visually. The page's navigation header stays fixed; everything below it is a 12-column × 24-row grid of blocks.
