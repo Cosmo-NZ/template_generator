@@ -75,3 +75,26 @@ export function saveViewChoices(options) {
     localStorage.setItem(VIEW_KEY, JSON.stringify(Object.fromEntries(VIEW_FIELDS.map(k => [k, options[k]]))));
   } catch (e) { /* not essential */ }
 }
+
+// The rest of the generator's form, so it's all still there after a visit to the layout editor
+// (or closing the page): name, year, week start, font, schedule, notes pages, cover, which layout,
+// the file name if you typed one, and which page is previewed.
+const SETTINGS_KEY = 'plannerTemplate.settings';
+const SETTINGS_FIELDS = ['name', 'year', 'weekStart', 'font', 'schedStart', 'schedEnd', 'interval', 'notesPages', 'cover',
+  'layout', 'fileName', 'previewType'];
+
+/** The saved generator settings (unchecked: pass options through normalizeOptions), or {}. */
+export function loadGeneratorSettings() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    return v && typeof v === 'object' ? Object.fromEntries(SETTINGS_FIELDS.filter(k => k in v).map(k => [k, v[k]])) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export function saveGeneratorSettings(settings) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(Object.fromEntries(SETTINGS_FIELDS.filter(k => k in settings).map(k => [k, settings[k]]))));
+  } catch (e) { /* not essential */ }
+}

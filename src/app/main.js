@@ -6,7 +6,8 @@ import { planPages } from '../core/pagePlan.js';
 import { buildPlanner } from '../render/buildPlanner.js';
 import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
-import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice, loadViewChoices, saveViewChoices } from './storage.js';
+import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice, loadViewChoices, saveViewChoices,
+  loadGeneratorSettings, saveGeneratorSettings } from './storage.js';
 import { THEMES } from '../core/themes.js';
 import { rebaseLayout } from '../core/gridModel.js';
 import { setupHolidayPicker } from './holidayPicker.js';
@@ -117,6 +118,15 @@ function readOptions() {
   });
 }
 
+/** Remember the whole form in this browser, so it survives a trip to the layout editor. */
+function saveSettings(o = readOptions()) {
+  saveViewChoices(o);
+  saveGeneratorSettings({
+    ...o, layout: $('layoutChoice').value, previewType,
+    fileName: fileNameEdited ? $('fileName').value : ''
+  });
+}
+
 // ---------- live updates ----------
 
 let previewToken = 0;
@@ -124,7 +134,7 @@ async function refresh() {
   const o = readOptions();
   const template = currentTemplate();
   const shape = PAGE_SHAPES[o.pageShape];
-  saveViewChoices(o);
+  saveSettings(o);
   if (!fileNameEdited) $('fileName').value = defaultFileName(o);
   holidays.setYear(o.year);                          // look up the new year's holidays if it changed
   showThemeSwatches(o.theme);
@@ -237,13 +247,17 @@ async function start() {
     $('generateBtn').disabled = true;
     return;
   }
-  // Page shape, hand, tabs and week number as last chosen here or in the layout editor.
-  fillForm(normalizeOptions({ ...DEFAULT_OPTIONS, ...loadViewChoices() }));
+  // Everything as last left: the form as saved here, with page shape, hand, tabs and week
+  // number as last chosen here or in the layout editor.
+  const saved = loadGeneratorSettings();
+  fillForm(normalizeOptions({ ...DEFAULT_OPTIONS, ...saved, ...loadViewChoices() }));
+  if (PAGE_LABELS[saved.previewType]) previewType = saved.previewType;
+  if (typeof saved.fileName === 'string' && saved.fileName.trim()) { $('fileName').value = saved.fileName; fileNameEdited = true; }
   holidays = setupHolidayPicker({
     country: $('holidayCountry'), region: $('holidayRegion'), regionField: $('holidayRegionField'), status: $('holidayStatus')
   }, () => refresh());
   customTemplate = loadLayout();
-  updateLayoutChoice({ preferCustom: true });
+  updateLayoutChoice({ preferCustom: saved.layout !== 'classic' });
   // Pick up layout changes saved by the editor in another tab.
   window.addEventListener('storage', e => {
     if (e.key !== CUSTOM_TEMPLATE_KEY) return;
@@ -255,7 +269,7 @@ async function start() {
   $('saveHint').textContent = canChooseFolder()
     ? 'When you click Generate PDF, you choose the folder to save it in, and can change the name there too.'
     : 'Your browser saves it to its downloads folder. To choose a folder each time, turn on “Ask where to save each file” in your browser’s settings.';
-  $('fileName').addEventListener('input', () => { fileNameEdited = $('fileName').value.trim() !== ''; });
+  $('fileName').addEventListener('input', () => { fileNameEdited = $('fileName').value.trim() !== ''; saveSettings(); });
   $('fileName').addEventListener('change', () => { if (!fileNameEdited) refresh(); });   // emptied: back to the suggestion
   for (const el of document.querySelectorAll('.settings input:not(#fileName), .settings select')) {
     el.addEventListener('input', refresh);
@@ -269,6 +283,21 @@ async function start() {
   });
   $('themeChoice').addEventListener('change', () => saveThemeChoice($('themeChoice').value));
   $('generateBtn').addEventListener('click', generate);
+  // Coming back with the browser's Back button can show this page as it was left, without
+  // reloading it: pick up anything changed in the layout editor meanwhile.
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    const view = normalizeOptions(loadViewChoices());
+    $('pageShape').value = view.pageShape;
+    $('handedness').value = view.leftHanded ? 'left' : 'right';
+    $('tabPosition').value = view.tabPosition;
+    $('weekNumber').checked = view.weekNumber;
+    if (THEMES[loadThemeChoice()]) $('themeChoice').value = loadThemeChoice();
+    const hadCustom = !!customTemplate;
+    customTemplate = loadLayout();
+    updateLayoutChoice({ preferCustom: !hadCustom });
+    refresh();
+  });
   refresh();
 }
 
