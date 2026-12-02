@@ -53,8 +53,8 @@ export function fitText(env, str, size, charSpace, maxW) {
   return textWidth(env, str, size, charSpace) <= maxW ? str : ellipsize(env, str, size, charSpace, maxW);
 }
 
-/** Split `str` into lines no wider than `maxW`, at most `maxLines` (the last shortened with "…"). */
-export function wrapText(env, str, size, charSpace, maxW, maxLines) {
+/** Split `str` at spaces into lines no wider than `maxW` (a single word wider than that gets a line to itself). */
+export function wrapWords(env, str, size, charSpace, maxW) {
   const lines = [];
   let cur = '';
   for (const word of String(str).split(/\s+/).filter(Boolean)) {
@@ -63,6 +63,12 @@ export function wrapText(env, str, size, charSpace, maxW, maxLines) {
     else { lines.push(cur); cur = word; }
   }
   if (cur) lines.push(cur);
+  return lines;
+}
+
+/** Split `str` into lines no wider than `maxW`, at most `maxLines` (the last shortened with "…"). */
+export function wrapText(env, str, size, charSpace, maxW, maxLines) {
+  const lines = wrapWords(env, str, size, charSpace, maxW);
   const out = lines.slice(0, maxLines).map(l => fitText(env, l, size, charSpace, maxW));
   if (lines.length > maxLines) out[maxLines - 1] = ellipsize(env, out[maxLines - 1], size, charSpace, maxW);
   return out;

@@ -39,7 +39,8 @@
     "cover": [
       { "type": "rect", "frame": { "x": 0, "y": 0, "w": 540, "bottom": 0 }, "fill": "coverBg" },
       { "type": "text", "frame": { "x": 270, "y": 240, "anchor": "center" },
-        "text": "{name}", "uppercase": true, "size": 30, "charSpace": 4, "align": "center", "color": "ink" },
+        "text": "{name}", "uppercase": true, "size": 30, "charSpace": 4, "align": "center", "color": "ink",
+        "maxWidth": 468, "maxLines": 3, "lineHeight": 36, "grow": "up", "minSize": 16 },
       { "type": "line", "frame": { "x": 244, "y": 258, "w": 52, "anchor": "center" },
         "color": "accent", "lineWidth": 2.5 },
       { "type": "text", "frame": { "x": 270, "y": 284, "anchor": "center" },

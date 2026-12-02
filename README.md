@@ -86,6 +86,8 @@ The test suite builds a full year of planner with both the original single-file 
 
 `tests/holidays.test.js` checks the holiday data with saved copies of real New Zealand and US responses (which days are kept, Mondayised dates, regions and split Canterbury, lookups and errors), and the drawing: the label sits between the title and the week strip and mirrors for left-handed users, the week-strip dot and calendar names land on the right days, long names fit their box in every font, and with no holidays every page draws exactly as before.
 
+The cover title is the one place the renderer goes further than the original: a name too wide for the page wraps instead of running off the edge. The equivalence test compares the cover title on its own (same words, and identical whenever it fits on one line) and everything else exactly. `tests/cover.test.js` checks that short names are unchanged, long names wrap upwards inside the margins and stay centred in every font and page shape, a single very long word shrinks to fit, and an endless name stops at three lines with "…".
+
 `tests/navigation.test.js` checks each month-tab position (the tabs fill their own strip with nothing else in it, content keeps clear, links still go to the month pages), known week numbers, and that the week label never touches the day title in any font or hand.
 
 ## How it fits together
@@ -167,7 +169,7 @@ Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}`, `{dd
 |---|---|---|
 | `rect` | Box | `fill`, `stroke`, `lineWidth`, `radius` |
 | `line` | Line from (x, y) to (x + w, y + h) | `color`, `lineWidth` |
-| `text` | One line of text | `text`, `size`, `color`, `charSpace`, `align`, `uppercase` |
+| `text` | Text, on one line unless it's too wide (see below) | `text`, `size`, `color`, `charSpace`, `align`, `uppercase`, `maxWidth`, `maxLines`, `lineHeight`, `grow`, `minSize` |
 | `heading` | Label with a rule under it | `label`, `size`, `ruleOffset`, `ruleColor`, `ruleWidth` |
 | `monthTabs` | 12 month tabs linking to the month calendars (placed by the Month Tabs option) | `fill`, `activeFill`, `textColor`, `activeTextColor`, `labelSize`, `gap`, `sideWidth`, `sideInset` |
 | `navButtons` | ◀ ▶ buttons | `prev`, `next` (link targets), `buttonWidth`, `gap` |
@@ -181,6 +183,8 @@ Text can include `{name}`, `{year}`, `{month}`, `{monthAbbr}`, `{weekday}`, `{dd
 | `ruledLines` | Writing lines down to the frame's bottom | `spacing`, `color`, `lineWidth` |
 | `monthCalendar` | Month grid, each date linking to its day; public holidays tinted and named | `gap`, `cellHeight`, `scaleWithPage`, `weekendFill`, `holidayFill`, `holidaySize`, `holidayMaxLines` |
 | `grid` | A layout grid of content blocks (what the editor edits) | `columns`, `rows`, `gap`, `rowGap`, `blocks` |
+
+A `text` element with `maxWidth` wraps at spaces when it's wider than that, up to `maxLines` lines (default 2) spaced `lineHeight` apart (default 1.2 × `size`). `"grow": "up"` keeps the last line on the frame's `y` and adds lines above it, so nothing below moves; the default, `"down"`, adds them below. If it still doesn't fit (say, one very long word), the size steps down towards `minSize` (default 60% of `size`), and as a last resort the final line ends in "…". The cover's planner name uses this.
 
 Link targets for `navButtons` and `pageToggle`: `prevWeek`, `nextWeek`, `prevMonth`, `nextMonth`, `plan`, `notes`, `cover`.
 
