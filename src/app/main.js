@@ -6,7 +6,7 @@ import { planPages } from '../core/pagePlan.js';
 import { buildPlanner } from '../render/buildPlanner.js';
 import { renderPreview } from './preview.js';
 import { fontBase64, ensureWebFont } from './fonts.js';
-import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice } from './storage.js';
+import { loadCustomTemplate, CUSTOM_TEMPLATE_KEY, loadThemeChoice, saveThemeChoice, loadViewChoices, saveViewChoices } from './storage.js';
 import { THEMES } from '../core/themes.js';
 import { rebaseLayout } from '../core/gridModel.js';
 import { setupHolidayPicker } from './holidayPicker.js';
@@ -124,6 +124,8 @@ async function refresh() {
   const o = readOptions();
   const template = currentTemplate();
   const shape = PAGE_SHAPES[o.pageShape];
+  saveViewChoices(o);
+  if (!fileNameEdited) $('fileName').value = defaultFileName(o);
   holidays.setYear(o.year);                          // look up the new year's holidays if it changed
   showThemeSwatches(o.theme);
   $('pageShapeHint').textContent = `${shape.desc} Pages are ${template.page.width} × ${Math.round(shape.height)} pt ` +
@@ -146,10 +148,48 @@ async function refresh() {
 
 // ---------- PDF ----------
 
+// ---------- saving ----------
+
+/** Whether this browser can show a Save dialog for choosing the folder (Chrome, Edge and other Chromium browsers). */
+const canChooseFolder = () => typeof window.showSaveFilePicker === 'function';
+
+/** The suggested file name, from the planner's name and year (without ".pdf"). */
+const defaultFileName = o => `${o.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'planner'}-${o.year}-daily-planner`;
+
+let fileNameEdited = false;          // once you type your own file name, it stops following the planner name
+
+/** The name to save as: what's in the File name box (or the suggestion), safe on any system, ending in .pdf. */
+function chosenFileName(o) {
+  const typed = $('fileName').value.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim().replace(/\.pdf$/i, '').trim();
+  return (typed || defaultFileName(o)) + '.pdf';
+}
+
+/**
+ * Ask where to save, where the browser allows it. Returns a file handle, null to download
+ * instead, or 'cancelled'. Must run straight from the click: browsers only open the dialog
+ * in response to one, so this happens before the (slow) build.
+ */
+async function chooseSaveLocation(fileName) {
+  if (!canChooseFolder()) return null;
+  try {
+    return await window.showSaveFilePicker({
+      suggestedName: fileName,
+      types: [{ description: 'PDF document', accept: { 'application/pdf': ['.pdf'] } }]
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') return 'cancelled';
+    console.warn('Save dialog unavailable; downloading instead.', err);
+    return null;
+  }
+}
+
 async function generate() {
   const btn = $('generateBtn'), wrap = $('progressWrap'), fill = $('progressFill'), label = $('progressLabel');
   const o = readOptions();
+  const fileName = chosenFileName(o);
   btn.disabled = true;
+  const handle = await chooseSaveLocation(fileName);
+  if (handle === 'cancelled') { btn.disabled = false; return; }
   wrap.style.display = 'block';
   label.classList.remove('error');
   fill.style.width = '0%';
@@ -163,10 +203,17 @@ async function generate() {
     label.textContent = 'Saving PDF…';
     fill.style.width = '100%';
     await new Promise(r => setTimeout(r, 30));
-    const safe = o.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'planner';
-    doc.save(`${safe}-${o.year}-daily-planner.pdf`);
-    label.textContent = `Done — ${doc.internal.getNumberOfPages().toLocaleString()} pages generated.` +
-      (hol.error ? ` Public holidays couldn’t be looked up (${hol.error}), so they aren’t marked.` : '');
+    const pages = doc.internal.getNumberOfPages().toLocaleString();
+    if (handle) {
+      const out = await handle.createWritable();
+      await out.write(doc.output('blob'));
+      await out.close();
+      label.textContent = `Done — ${pages} pages saved as “${handle.name}”.`;
+    } else {
+      doc.save(fileName);
+      label.textContent = `Done — ${pages} pages downloaded as “${fileName}”.`;
+    }
+    if (hol.error) label.textContent += ` Public holidays couldn’t be looked up (${hol.error}), so they aren’t marked.`;
   } catch (err) {
     label.classList.add('error');
     label.textContent = 'Something went wrong: ' + err.message;
@@ -190,7 +237,8 @@ async function start() {
     $('generateBtn').disabled = true;
     return;
   }
-  fillForm(DEFAULT_OPTIONS);
+  // Page shape, hand, tabs and week number as last chosen here or in the layout editor.
+  fillForm(normalizeOptions({ ...DEFAULT_OPTIONS, ...loadViewChoices() }));
   holidays = setupHolidayPicker({
     country: $('holidayCountry'), region: $('holidayRegion'), regionField: $('holidayRegionField'), status: $('holidayStatus')
   }, () => refresh());
@@ -204,7 +252,12 @@ async function start() {
     updateLayoutChoice({ preferCustom: !hadCustom });
     refresh();
   });
-  for (const el of document.querySelectorAll('.settings input, .settings select')) {
+  $('saveHint').textContent = canChooseFolder()
+    ? 'When you click Generate PDF, you choose the folder to save it in, and can change the name there too.'
+    : 'Your browser saves it to its downloads folder. To choose a folder each time, turn on “Ask where to save each file” in your browser’s settings.';
+  $('fileName').addEventListener('input', () => { fileNameEdited = $('fileName').value.trim() !== ''; });
+  $('fileName').addEventListener('change', () => { if (!fileNameEdited) refresh(); });   // emptied: back to the suggestion
+  for (const el of document.querySelectorAll('.settings input:not(#fileName), .settings select')) {
     el.addEventListener('input', refresh);
     el.addEventListener('change', refresh);
   }
